@@ -1558,6 +1558,15 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "Search providers": "搜索供应商",
+    "Search providers hint": "搜索名称、端点、备注或模型…",
+    "Filter by status": "按状态筛选",
+    "All statuses": "全部状态",
+    "Clear filters": "清除筛选",
+    "Matching providers": "找到{count}个供应商",
+    "Reorder after clearing filters": "清除筛选后可调整供应商顺序。",
+    "No matching providers": "没有匹配的供应商",
+    "No matching providers hint": "更换关键词，或清除筛选查看全部供应商。",
     "API Key": "API密钥",
     "API Key hint": "已保存的密钥不会返回给浏览器。保持***不变即可沿用当前密钥，清空该字段则删除密钥。",
     "API Key ownership hint": "由Gateway保存，不会交给任何Agent。",

@@ -1372,6 +1372,15 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "Search providers": "Search providers",
+    "Search providers hint": "Search name, endpoint, notes or model…",
+    "Filter by status": "Filter by status",
+    "All statuses": "All statuses",
+    "Clear filters": "Clear filters",
+    "Matching providers": "{count} matching providers",
+    "Reorder after clearing filters": "Clear filters to reorder providers.",
+    "No matching providers": "No matching providers",
+    "No matching providers hint": "Try another search or clear the filters to see all providers.",
     "API Key": "API Key",
     "API Key hint": "The stored key is never sent back to the browser. Leave *** as it is to keep the current key, or clear the field to remove it.",
     "API Key ownership hint": "Stored by Gateway and never handed to an agent.",

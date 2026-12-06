@@ -31,6 +31,7 @@ import (
 	"github.com/apache/casbin-gateway/proxy"
 	"github.com/apache/casbin-gateway/util"
 	"github.com/xorm-io/core"
+	"github.com/xorm-io/xorm"
 )
 
 // ErrNoProviderAvailable is returned by GetProvidersByModel when no enabled
@@ -378,14 +379,31 @@ func GetProviders(owner string) ([]*Provider, error) {
 	return providers, err
 }
 
-func GetProviderCount(owner, field, value string) (int64, error) {
-	session := GetSession(owner, -1, -1, field, value, "", "")
+type ProviderFilter struct {
+	Search string
+	Status string
+}
+
+func filterProviders(session *xorm.Session, filter ProviderFilter) *xorm.Session {
+	if filter.Status != "" {
+		session.And("status = ?", filter.Status)
+	}
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		search = "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_", "[", "![").Replace(search) + "%"
+		session.And("(LOWER(name) LIKE LOWER(?) ESCAPE '!' OR LOWER(display_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(type) LIKE LOWER(?) ESCAPE '!' OR LOWER(base_url) LIKE LOWER(?) ESCAPE '!' OR LOWER(notes) LIKE LOWER(?) ESCAPE '!' OR LOWER(models) LIKE LOWER(?) ESCAPE '!')",
+			search, search, search, search, search, search)
+	}
+	return session
+}
+
+func GetProviderCount(owner, field, value string, filter ProviderFilter) (int64, error) {
+	session := filterProviders(GetSession(owner, -1, -1, field, value, "", ""), filter)
 	return session.Count(&Provider{})
 }
 
-func GetPaginationProviders(owner string, offset, limit int, field, value, sortField, sortOrder string) ([]*Provider, error) {
+func GetPaginationProviders(owner string, offset, limit int, field, value, sortField, sortOrder string, filter ProviderFilter) ([]*Provider, error) {
 	providers := []*Provider{}
-	session := GetSession(owner, offset, limit, field, value, sortField, sortOrder)
+	session := filterProviders(GetSession(owner, offset, limit, field, value, sortField, sortOrder), filter)
 	if sortField == "displayRank" {
 		session.Desc("created_time").Asc("owner", "name")
 	}

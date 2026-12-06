@@ -82,7 +82,7 @@ func (c *ApiController) GetTrayMenu() {
 	}
 	sort.Slice(agents, func(i, j int) bool { return agents[i].Name < agents[j].Name })
 
-	stored, err := object.GetPaginationProviders("", -1, -1, "", "", "displayRank", "descend")
+	stored, err := object.GetPaginationProviders("", -1, -1, "", "", "displayRank", "descend", object.ProviderFilter{})
 	if err != nil {
 		c.ResponseError(err.Error())
 		return

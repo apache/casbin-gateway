@@ -77,9 +77,14 @@ func (c *ApiController) GetProviders() {
 	value := c.Input().Get("value")
 	sortField := getProviderSortField(c.Input().Get("sortField"))
 	sortOrder := c.Input().Get("sortOrder")
+	filter := object.ProviderFilter{Search: strings.TrimSpace(c.Input().Get("search")), Status: c.Input().Get("status")}
+	if len(filter.Search) > 500 || (filter.Status != "" && filter.Status != "enabled" && filter.Status != "disabled") {
+		c.ResponseError("invalid provider filter")
+		return
+	}
 
 	if limit == "" || page == "" {
-		providers, err := object.GetProviders(owner)
+		providers, err := object.GetPaginationProviders(owner, -1, -1, field, value, sortField, sortOrder, filter)
 		if err != nil {
 			c.ResponseError(err.Error())
 			return
@@ -90,14 +95,14 @@ func (c *ApiController) GetProviders() {
 	}
 
 	limitInt := util.ParseInt(limit)
-	count, err := object.GetProviderCount(owner, field, value)
+	count, err := object.GetProviderCount(owner, field, value, filter)
 	if err != nil {
 		c.ResponseError(err.Error())
 		return
 	}
 
 	paginator := pagination.SetPaginator(c.Ctx, limitInt, count)
-	providers, err := object.GetPaginationProviders(owner, paginator.Offset(), limitInt, field, value, sortField, sortOrder)
+	providers, err := object.GetPaginationProviders(owner, paginator.Offset(), limitInt, field, value, sortField, sortOrder, filter)
 	if err != nil {
 		c.ResponseError(err.Error())
 		return
