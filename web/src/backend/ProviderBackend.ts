@@ -30,6 +30,8 @@ export function getProviders(
   pageSize: string | number = "",
   sortField = "",
   sortOrder = "",
+  search = "",
+  status = "",
 ) {
   return request<Provider[], number>(
     `/api/get-providers${query({
@@ -38,6 +40,8 @@ export function getProviders(
       pageSize: pageSize,
       sortField: sortField,
       sortOrder: sortOrder,
+      query: search,
+      status: status,
     })}`,
   );
 }

@@ -1558,6 +1558,7 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "All statuses": "全部状态",
     "API Key": "API密钥",
     "API Key hint": "已保存的密钥不会返回给浏览器。保持***不变即可沿用当前密钥，清空该字段则删除密钥。",
     "API Key ownership hint": "由Gateway保存，不会交给任何Agent。",
@@ -1590,6 +1591,8 @@
     "Claude subscription": "Claude订阅登录",
     "Claude subscription detail": "在这里登录Claude，Gateway保管这个订阅，像Key一样给任何Agent用。",
     "Clear": "清空",
+    "Clear filters": "清除筛选",
+    "Clear the search to reorder": "清除搜索和状态筛选后才能调整供应商顺序。",
     "Client auth hint": "请求会带着客户端自己的凭据转发上游，已经用订阅登录过的Agent可以继续用自己的登录，这里不保存任何Key。只有握着那个登录的Agent能用这个供应商。",
     "Client auth usage hint": "只设置base URL：这里再设一个token会覆盖客户端已有的登录。",
     "Coming from CC Switch": "从CC Switch迁移过来",
@@ -1613,6 +1616,9 @@
     "Draft hint": "只保存在当前浏览器中，包含已填写的密钥。",
     "Draft saved": "草稿已保存",
     "Duplicate provider": "复制供应商",
+    "Matching providers": "匹配{count}个",
+    "No matching providers": "没有符合条件的供应商。",
+    "Search providers": "搜索名称、端点、备注或模型",
     "{name} copy": "{name}副本",
     "Duplicate provider hint": "已填入{name}的连接设置，可以继续编辑。请按副本的需要设置凭据后保存。额度和预热设置使用默认值。",
     "Replace the unfinished provider draft?": "替换未完成的供应商草稿？",

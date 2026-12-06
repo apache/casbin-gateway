@@ -77,6 +77,12 @@ func (c *ApiController) GetProviders() {
 	value := c.Input().Get("value")
 	sortField := getProviderSortField(c.Input().Get("sortField"))
 	sortOrder := c.Input().Get("sortOrder")
+	query := strings.TrimSpace(c.Input().Get("query"))
+	status := c.Input().Get("status")
+	if status != "" && !object.IsProviderStatus(status) {
+		c.ResponseError("invalid provider status: " + status)
+		return
+	}
 
 	if limit == "" || page == "" {
 		providers, err := object.GetProviders(owner)
@@ -85,11 +91,29 @@ func (c *ApiController) GetProviders() {
 			return
 		}
 
-		c.ResponseOk(object.GetMaskedProviders(providers))
+		c.ResponseOk(object.GetMaskedProviders(object.FilterProviders(providers, query, status)))
 		return
 	}
 
 	limitInt := util.ParseInt(limit)
+
+	// A catalog is a handful of providers, so a search reads them all in their
+	// listed order and pages what matches: the count and the page then come from
+	// the same rows, and models are matched one by one, not inside their JSON.
+	if query != "" || status != "" {
+		providers, err := object.GetPaginationProviders(owner, -1, -1, field, value, sortField, sortOrder)
+		if err != nil {
+			c.ResponseError(err.Error())
+			return
+		}
+
+		providers = object.FilterProviders(providers, query, status)
+		paginator := pagination.SetPaginator(c.Ctx, limitInt, int64(len(providers)))
+		start := min(paginator.Offset(), len(providers))
+		end := min(start+paginator.PerPageNums, len(providers))
+		c.ResponseOk(object.GetMaskedProviders(providers[start:end]), paginator.Nums())
+		return
+	}
 	count, err := object.GetProviderCount(owner, field, value)
 	if err != nil {
 		c.ResponseError(err.Error())

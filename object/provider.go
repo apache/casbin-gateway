@@ -394,6 +394,49 @@ func GetPaginationProviders(owner string, offset, limit int, field, value, sortF
 	return providers, err
 }
 
+func IsProviderStatus(status string) bool {
+	return containsString(providerStatuses, status)
+}
+
+// FilterProviders keeps the order it is given. Every word of the query has to
+// appear in the name, display name, type, endpoint, notes or one of the models,
+// so "openai gpt-5" narrows instead of widening, and a model is matched on its
+// own rather than across the joined list.
+func FilterProviders(providers []*Provider, query, status string) []*Provider {
+	words := strings.Fields(strings.ToLower(query))
+	if len(words) == 0 && status == "" {
+		return providers
+	}
+
+	res := []*Provider{}
+	for _, provider := range providers {
+		if status != "" && provider.Status != status {
+			continue
+		}
+
+		fields := []string{provider.Name, provider.DisplayName, provider.Type, provider.BaseUrl, provider.Notes}
+		fields = append(fields, provider.Models...)
+		matched := true
+		for _, word := range words {
+			found := false
+			for _, field := range fields {
+				if strings.Contains(strings.ToLower(field), word) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			res = append(res, provider)
+		}
+	}
+	return res
+}
+
 func getProvider(owner, name string) (*Provider, error) {
 	provider := &Provider{Owner: owner, Name: name}
 	existed, err := ormer.Engine.Get(provider)

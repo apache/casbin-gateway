@@ -304,6 +304,8 @@ Codex is the exception: its ChatGPT sign-in talks to an endpoint no provider sta
 
 Administrators can use the arrows on a provider card to move it earlier or later in the list, including onto the next or previous page. The desktop tray uses the same order.
 
+The search box above the cards finds providers across all pages by name, endpoint, notes or model; every word typed has to match. The status menu shows only enabled or disabled providers. The arrows are hidden while either is set.
+
 Before deleting a provider, check the confirmation for agents that use it as a primary or fallback. After a primary provider is removed, the agent's **Provider** card lets you choose a replacement or restore its original provider settings. Switching to a replacement keeps the remaining compatible fallbacks.
 
 A key runs out of credit, a relay goes down, a vendor rate-limits you halfway through a session. Gateway moves the request on to the next provider instead of handing the agent the error.

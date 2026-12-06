@@ -1372,6 +1372,7 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "All statuses": "All statuses",
     "API Key": "API Key",
     "API Key hint": "The stored key is never sent back to the browser. Leave *** as it is to keep the current key, or clear the field to remove it.",
     "API Key ownership hint": "Stored by Gateway and never handed to an agent.",
@@ -1404,6 +1405,8 @@
     "Claude subscription": "Claude subscription",
     "Claude subscription detail": "Sign in to Claude here. Gateway holds the subscription and spends it like a key, for any agent.",
     "Clear": "Clear",
+    "Clear filters": "Clear filters",
+    "Clear the search to reorder": "Clear the search and status filter to reorder providers.",
     "Client auth hint": "Requests are forwarded with the credentials the client sent, so an agent already signed in with a subscription keeps its own login and no key is stored here. Only the agent that holds that sign-in can use this provider.",
     "Client auth usage hint": "Only the base URL is set: a token here would replace the sign-in the client already has.",
     "Coming from CC Switch": "Coming from CC Switch",
@@ -1427,6 +1430,9 @@
     "Draft hint": "Kept in this browser only, the key included.",
     "Draft saved": "Draft saved",
     "Duplicate provider": "Duplicate provider",
+    "Matching providers": "{count} matching",
+    "No matching providers": "No provider matches the search.",
+    "Search providers": "Search name, endpoint, notes or model",
     "{name} copy": "{name} copy",
     "Duplicate provider hint": "The connection settings from {name} are ready to edit. Set the credentials for this copy before saving. Quota and warm-up settings start at their defaults.",
     "Replace the unfinished provider draft?": "Replace the unfinished provider draft?",

@@ -21,6 +21,7 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
@@ -149,6 +150,18 @@ export default function ProviderListPage({account}: {account: Account}) {
   // API keys has no providers is alarming when it is really a dropped request.
   const [error, setError] = React.useState("");
   const [page, setPage] = React.useState(1);
+  const [search, setSearch] = React.useState("");
+  // The text is applied a moment after typing stops; the status at once.
+  const [appliedSearch, setAppliedSearch] = React.useState("");
+  const [status, setStatus] = React.useState("");
+  const filtered = appliedSearch !== "" || status !== "";
+  // Whether the listing on screen came from a search, which is not the same as
+  // a search being set: clearing one must not flash the empty-catalog card
+  // while the full listing is still on its way.
+  const [listedFiltered, setListedFiltered] = React.useState(false);
+  // Only the newest listing may land: a slow answer for an older search, or a
+  // refresh started before the filters changed, must not replace it.
+  const latestRequest = React.useRef(0);
   const [moving, setMoving] = React.useState(false);
   const [addOpen, setAddOpen] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
@@ -185,31 +198,58 @@ export default function ProviderListPage({account}: {account: Account}) {
 
   const fetchProviders = React.useCallback(
     (nextPage = page) => {
+      const request = ++latestRequest.current;
       setLoading(true);
-      return ProviderBackend.getProviders(isAdmin ? "" : account.name, nextPage, pageSize, "displayRank", "descend")
+      return ProviderBackend.getProviders(
+        isAdmin ? "" : account.name, nextPage, pageSize, "displayRank", "descend", appliedSearch, status,
+      )
         .then(res => {
+          if (request !== latestRequest.current) {
+            return;
+          }
           if (res.status === "ok") {
+            const count = res.data2 ?? 0;
             setData(res.data ?? []);
-            setTotal(res.data2 ?? 0);
-            setPage(nextPage);
+            setTotal(count);
+            setListedFiltered(appliedSearch !== "" || status !== "");
+            // Past the last page the server answers with the last page, e.g.
+            // after deleting the only provider on it.
+            setPage(Math.min(nextPage, Math.max(1, Math.ceil(count / pageSize))));
             setError("");
           } else {
             setError(res.msg || i18next.t("provider:Failed to get providers"));
           }
         })
-        .catch(failure => setError(failure.message || String(failure)))
+        .catch(failure => {
+          if (request === latestRequest.current) {
+            setError(failure.message || String(failure));
+          }
+        })
         .then(() => {
-          setLoading(false);
-          setLoaded(true);
+          if (request === latestRequest.current) {
+            setLoading(false);
+            setLoaded(true);
+          }
         });
     },
-    [account.name, isAdmin, page],
+    [account.name, appliedSearch, isAdmin, page, status],
   );
+
+  React.useEffect(() => {
+    const id = setTimeout(() => setAppliedSearch(search.trim()), 250);
+    return () => clearTimeout(id);
+  }, [search]);
 
   React.useEffect(() => {
     fetchProviders(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account.name, isAdmin]);
+  }, [account.name, appliedSearch, isAdmin, status]);
+
+  const clearFilters = () => {
+    setSearch("");
+    setAppliedSearch("");
+    setStatus("");
+  };
 
   const moveProvider = async(provider: Provider, index: number, step: number) => {
     const from = (page - 1) * pageSize + index;
@@ -491,7 +531,7 @@ export default function ProviderListPage({account}: {account: Account}) {
         <Card>
           <ErrorState error={error} onRetry={() => fetchProviders()} />
         </Card>
-      ) : loaded && error === "" && data.length === 0 ? (
+      ) : loaded && error === "" && data.length === 0 && !listedFiltered && !filtered && search === "" ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -509,11 +549,43 @@ export default function ProviderListPage({account}: {account: Account}) {
           {/* A refresh that failed leaves the last good listing on screen: the
               providers below are stale, not gone. */}
           {error !== "" ? <MessageAlert title={i18next.t("provider:Failed to get providers")} description={error} /> : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-72">
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+              <Input
+                type="search"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Escape") {
+                    setSearch("");
+                  }
+                }}
+                placeholder={i18next.t("provider:Search providers")}
+                aria-label={i18next.t("provider:Search providers")}
+                className="h-9 pl-8"
+                disabled={moving}
+              />
+            </div>
+            <SimpleSelect
+              size="sm"
+              className="w-36"
+              aria-label={i18next.t("provider:Status")}
+              value={status}
+              onChange={setStatus}
+              disabled={moving}
+              options={[
+                {value: "", label: i18next.t("provider:All statuses")},
+                {value: "enabled", label: i18next.t("provider:Enabled")},
+                {value: "disabled", label: i18next.t("provider:Disabled")},
+              ]}
+            />
             <p className="text-muted-foreground text-sm">
-              {total === 1 ? `${total} ${i18next.t("provider:Provider")}` : `${total} ${i18next.t("provider:Providers")}`}
+              {filtered
+                ? i18next.t("provider:Matching providers").replace("{count}", String(total))
+                : `${total} ${i18next.t(total === 1 ? "provider:Provider" : "provider:Providers")}`}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="ml-auto flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => loadQuotas(true)} loading={refreshingQuotas}>
                 <Wallet />
                 {i18next.t("provider:Refresh balances")}
@@ -524,6 +596,16 @@ export default function ProviderListPage({account}: {account: Account}) {
               </Button>
             </div>
           </div>
+
+          {filtered && isAdmin && data.length > 0 ? (
+            <p className="text-muted-foreground text-xs">{i18next.t("provider:Clear the search to reorder")}</p>
+          ) : null}
+          {listedFiltered && !loading && error === "" && data.length === 0 ? (
+            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+              {i18next.t("provider:No matching providers")}
+              <Button variant="outline" size="sm" onClick={clearFilters}>{i18next.t("provider:Clear filters")}</Button>
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {data.map((provider, index) => (
@@ -537,7 +619,8 @@ export default function ProviderListPage({account}: {account: Account}) {
                 onEdit={() => navigate(`/providers/${provider.owner}/${provider.name}`)}
                 onDuplicate={() => duplicateProvider(provider)}
                 hasDraft={draft !== null}
-                order={isAdmin && total > 1 ? {
+                // Positions in a filtered listing are not catalog positions.
+                order={isAdmin && !filtered && total > 1 ? {
                   up: (page > 1 || index > 0) && !moving && !loading && !error,
                   down: (page - 1) * pageSize + index + 1 < total && !moving && !loading && !error,
                   move: step => moveProvider(provider, index, step),
