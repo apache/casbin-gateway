@@ -21,6 +21,7 @@ import i18next from "i18next";
 import * as AgentBackend from "@/backend/AgentBackend";
 import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
+import {TranscriptOutline} from "@/components/TranscriptOutline";
 import {CodeBlock, CopyButton, UnauthorizedResult} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
 import {MessageAlert} from "@/components/ui/alert";
@@ -124,7 +125,7 @@ const MessageView = React.memo(function MessageView({message, index, matches, ac
   language: string;
 }) {
   return (
-    <div className="rounded-lg border">
+    <div data-transcript-message={index} tabIndex={-1} className="scroll-mt-40 rounded-lg border focus-visible:ring-2 focus-visible:ring-primary">
       <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
         <Badge variant={ROLE_VARIANTS[message.role] ?? "secondary"}>{message.role}</Badge>
         <span className="text-muted-foreground text-xs">#{index + 1}</span>
@@ -163,6 +164,12 @@ function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
   const previousLabel = i18next.t("agent:Previous transcript match");
   const nextLabel = i18next.t("agent:Next transcript match");
   const clearLabel = i18next.t("agent:Clear transcript search");
+
+  const navigateToMessage = (index: number) => {
+    const message = content.current?.querySelector<HTMLElement>(`[data-transcript-message="${index}"]`);
+    message?.focus({preventScroll: true});
+    message?.scrollIntoView({block: "start", inline: "nearest"});
+  };
 
   React.useEffect(() => {
     if (!pending) {
@@ -209,6 +216,7 @@ function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
         aria-label={searchLabel}
         className="bg-background sticky top-13 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border p-2"
       >
+        <TranscriptOutline messages={messages} onNavigate={navigateToMessage} />
         <div className="relative min-w-32 flex-1 sm:max-w-xs">
           <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4" />
           <Input
