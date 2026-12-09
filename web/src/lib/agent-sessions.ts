@@ -32,3 +32,26 @@ export function sessionResumeCommand({agent, resumeId}: AgentSession): string {
     return "";
   }
 }
+
+export type ResumeShell = "bash" | "powershell";
+
+export function defaultResumeShell(directory: string): ResumeShell {
+  return /^([a-z]:[\\/]|\\\\)/i.test(directory) ? "powershell" : "bash";
+}
+
+// Enters the project directory first and resumes only if that worked. A
+// directory with control characters cannot be pasted as one line, so it gets
+// no such command.
+export function sessionProjectResumeCommand(session: AgentSession, shell: ResumeShell): string {
+  const command = sessionResumeCommand(session);
+  const directory = session.cwd ?? "";
+  if (!command || !directory || Array.from(directory).some(char => char < " " || char === "\u007f")) {
+    return "";
+  }
+
+  if (shell === "powershell") {
+    // PowerShell also closes a single-quoted string at typographic quotes.
+    return `Set-Location -LiteralPath '${directory.replace(/['\u2018-\u201b]/g, "$&$&")}'; if ($?) { ${command} }`;
+  }
+  return `cd -- '${directory.replace(/'/g, "'\\''")}' && ${command}`;
+}

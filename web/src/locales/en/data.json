@@ -18,6 +18,7 @@
     "Username": "Username"
   },
   "agent": {
+    "Shell": "Shell",
     "All projects": "All projects",
     "Project directory": "Project directory",
     "Archived or not": "Archived or not",

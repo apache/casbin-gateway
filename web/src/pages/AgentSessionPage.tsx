@@ -30,7 +30,7 @@ import {Card, CardContent} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";
 import {SimpleTooltip} from "@/components/ui/tooltip";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
-import {sessionResumeCommand} from "@/lib/agent-sessions";
+import {defaultResumeShell, sessionProjectResumeCommand, sessionResumeCommand, type ResumeShell} from "@/lib/agent-sessions";
 import {transcriptFileName, transcriptMarkdown} from "@/lib/transcript-markdown";
 import {findTranscriptMatches, type TranscriptMatch} from "@/lib/transcript-search";
 import {transcriptView, type TranscriptView} from "@/lib/transcript-view";
@@ -333,6 +333,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [refresh, setRefresh] = React.useState(0);
+  const [shell, setShell] = React.useState<ResumeShell>();
   React.useEffect(() => {
     if (!sessionKey) return;
     let current = true;
@@ -363,6 +364,8 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
   const session = transcript?.session;
   const messages = transcript?.messages ?? [];
   const command = session && !loading && !error ? sessionResumeCommand(session) : "";
+  const resumeShell = shell ?? defaultResumeShell(session?.cwd ?? "");
+  const projectCommand = session && command ? sessionProjectResumeCommand(session, resumeShell) : "";
 
   const ready = !loading && !error ? transcript : null;
 
@@ -437,9 +440,19 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
 
       {command ? (
         <section className="space-y-2 rounded-lg border p-4">
-          <h2 className="text-sm font-medium">{i18next.t("agent:Resume in a terminal")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium">{i18next.t("agent:Resume in a terminal")}</h2>
+            {projectCommand ? (
+              <Tabs value={resumeShell} onValueChange={value => setShell(value as ResumeShell)}>
+                <TabsList aria-label={i18next.t("agent:Shell")}>
+                  <TabsTrigger value="bash">Bash / zsh</TabsTrigger>
+                  <TabsTrigger value="powershell">PowerShell</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            ) : null}
+          </div>
           <p className="text-muted-foreground text-sm">
-            {i18next.t(session?.cwd ? "agent:Resume from the project directory hint" : "agent:Resume from a terminal hint")}
+            {session?.cwd && !projectCommand ? i18next.t("agent:Resume from the project directory hint") : i18next.t("agent:Resume from a terminal hint")}
           </p>
           {session?.cwd ? (
             <div className="flex min-w-0 items-center gap-2">
@@ -448,8 +461,8 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
             </div>
           ) : null}
           <div className="flex items-center gap-2">
-            <CodeBlock className="min-w-0 flex-1">{command}</CodeBlock>
-            <CopyButton size="icon-sm" value={command} label={i18next.t("agent:Copy resume command")} />
+            <CodeBlock className="min-w-0 flex-1">{projectCommand || command}</CodeBlock>
+            <CopyButton size="icon-sm" value={projectCommand || command} label={i18next.t("agent:Copy resume command")} />
           </div>
         </section>
       ) : null}

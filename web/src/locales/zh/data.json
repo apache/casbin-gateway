@@ -18,6 +18,7 @@
     "Username": "用户名"
   },
   "agent": {
+    "Shell": "Shell",
     "All projects": "全部项目",
     "Project directory": "项目目录",
     "Archived or not": "全部归档状态",
