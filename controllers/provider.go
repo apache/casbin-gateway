@@ -160,6 +160,28 @@ func (c *ApiController) GetProvider() {
 	c.ResponseOk(object.GetMaskedProvider(provider))
 }
 
+func (c *ApiController) CheckProviderConnectivity() {
+	if c.RequireAdmin() {
+		return
+	}
+	id := c.Input().Get("id")
+	owner, _, ok := getProviderOwnerAndName(id)
+	if !ok || !c.providerAccess(owner) {
+		c.ResponseError("unauthorized or invalid provider ID")
+		return
+	}
+	provider, err := object.GetProvider(id)
+	if err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	if provider == nil {
+		c.ResponseError("the provider does not exist")
+		return
+	}
+	c.ResponseOk(object.CheckProviderConnectivity(c.Ctx.Request.Context(), provider))
+}
+
 // AddProvider creates a new provider.
 func (c *ApiController) AddProvider() {
 	if c.RequireSignedIn() {

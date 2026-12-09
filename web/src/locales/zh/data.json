@@ -1562,6 +1562,11 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "Check address": "检查地址",
+    "Check address hint": "检查基础URL能否连通。不会发送API密钥，因此不检查密钥和模型。",
+    "Address check failed": "地址检查失败",
+    "Address reachable": "地址可达：HTTP {status}，耗时{ms}毫秒",
+    "Address unreachable": "地址不可达",
     "Default model": "默认模型",
     "Default model hint": "将该供应商应用到Agent时默认使用的模型，其他已配置模型仍可使用。",
     "All statuses": "全部状态",

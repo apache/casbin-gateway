@@ -1376,6 +1376,11 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "Check address": "Check address",
+    "Check address hint": "Check whether the base URL answers. The API key is not sent, so neither the key nor the models are checked.",
+    "Address check failed": "Address check failed",
+    "Address reachable": "Address reachable: HTTP {status} in {ms} ms",
+    "Address unreachable": "Address unreachable",
     "Default model": "Default model",
     "Default model hint": "The model an agent starts with when this provider is applied. Other configured models remain available.",
     "All statuses": "All statuses",

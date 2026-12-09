@@ -12,9 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type {DragEvent} from "react";
-import {ArrowDown, ArrowUp, CircleX, Copy, GripVertical, LogIn, Pencil, Trash2} from "lucide-react";
+import {useState, type DragEvent} from "react";
+import {ArrowDown, ArrowUp, CircleX, Copy, GripVertical, LogIn, Pencil, Radar, Trash2} from "lucide-react";
 import i18next from "i18next";
+
+import * as ProviderBackend from "@/backend/ProviderBackend";
+import * as Setting from "@/Setting";
 
 import {ProviderIcon} from "@/components/ProviderIcon";
 import {QuotaBadge} from "@/components/ProviderQuota";
@@ -83,6 +86,7 @@ export function ProviderGridCard({
   onBind,
   onDuplicate,
   hasDraft,
+  canCheckAddress = false,
   order,
   reorder,
 }: {
@@ -97,6 +101,7 @@ export function ProviderGridCard({
   onBind: (agent: Agent) => void;
   onDuplicate: () => void;
   hasDraft: boolean;
+  canCheckAddress?: boolean;
   order?: {up: boolean; down: boolean; move: (step: number) => void};
   reorder?: {
     active: boolean;
@@ -107,6 +112,7 @@ export function ProviderGridCard({
     drop: (event: DragEvent) => void;
   };
 }) {
+  const [checking, setChecking] = useState(false);
   const duplicateButton = (
     <Button
       type="button"
@@ -120,6 +126,25 @@ export function ProviderGridCard({
   );
   const id = providerIdOf(provider);
   const protocol = providerProtocol(provider.type);
+  const checkAddress = async() => {
+    setChecking(true);
+    try {
+      const res = await ProviderBackend.checkProviderConnectivity(id);
+      if (res.status !== "ok") {
+        Setting.showMessage("error", res.msg || i18next.t("provider:Address check failed"));
+      } else if (res.data.reachable) {
+        Setting.showMessage("success", i18next.t("provider:Address reachable")
+          .replace("{status}", String(res.data.statusCode))
+          .replace("{ms}", String(res.data.latencyMs)));
+      } else {
+        Setting.showMessage("error", `${i18next.t("provider:Address unreachable")}: ${res.data.message ?? ""}`);
+      }
+    } catch (err) {
+      Setting.showMessage("error", err instanceof Error ? err.message : String(err));
+    } finally {
+      setChecking(false);
+    }
+  };
   const models = provider.models ?? [];
   const installations = agents ?? [];
   const users = installations.filter(agent => agent.provider === id);
@@ -276,6 +301,21 @@ export function ProviderGridCard({
             </DropdownMenu>
           )}
           <div className="ml-auto flex gap-2">
+            {canCheckAddress ? (
+              <SimpleTooltip title={i18next.t("provider:Check address hint")}>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={i18next.t("provider:Check address")}
+                  disabled={!provider.baseUrl}
+                  loading={checking}
+                  onClick={() => void checkAddress()}
+                >
+                  <Radar />
+                </Button>
+              </SimpleTooltip>
+            ) : null}
             {hasDraft ? (
               <ConfirmDialog
                 title={i18next.t("provider:Replace the unfinished provider draft?")}

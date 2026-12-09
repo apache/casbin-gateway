@@ -631,6 +631,7 @@ export default function ProviderListPage({account}: {account: Account}) {
                 onEdit={() => navigate(`/providers/${provider.owner}/${provider.name}`)}
                 onDuplicate={() => duplicateProvider(provider)}
                 hasDraft={draft !== null}
+                canCheckAddress={isAdmin}
                 reorder={canReorder && data.length > 1 ? {
                   active: dropTarget === providerIdOf(provider) && dragged !== providerIdOf(provider),
                   start: event => {
