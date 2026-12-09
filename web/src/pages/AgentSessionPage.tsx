@@ -147,11 +147,12 @@ const MessageView = React.memo(function MessageView({message, index, matches, ac
   );
 });
 
-function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
+function TranscriptMessages({messages, view}: {messages: AgentMessage[]; view: TranscriptView}) {
   const {i18n} = useTranslation();
   const [query, setQuery] = React.useState("");
   const [search, setSearch] = React.useState("");
   const [matchIndex, setMatchIndex] = React.useState(0);
+  React.useEffect(() => setMatchIndex(0), [view]);
   const {byMessage, messageIndices, limited} = React.useMemo(
     () => findTranscriptMatches(messages, search),
     [messages, search],
@@ -440,9 +441,10 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
             </TabsList>
           </Tabs>
           <p className="text-muted-foreground text-xs">{i18next.t("agent:Transcript view hint")}</p>
-          {visibleMessages.length ? <TranscriptMessages messages={visibleMessages} /> : (
+          <TranscriptMessages messages={visibleMessages} view={view} />
+          {visibleMessages.length === 0 ? (
             <Card><CardContent className="text-muted-foreground py-8 text-center text-sm">{i18next.t("agent:No messages in this view")}</CardContent></Card>
-          )}
+          ) : null}
         </div>
       ) : null}
     </PageContainer>
