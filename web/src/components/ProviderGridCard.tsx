@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import {ArrowDown, ArrowUp, CircleX, Copy, LogIn, Pencil, Trash2} from "lucide-react";
+import type {DragEvent} from "react";
+import {ArrowDown, ArrowUp, CircleX, Copy, GripVertical, LogIn, Pencil, Trash2} from "lucide-react";
 import i18next from "i18next";
 
 import {ProviderIcon} from "@/components/ProviderIcon";
@@ -83,6 +84,7 @@ export function ProviderGridCard({
   onDuplicate,
   hasDraft,
   order,
+  reorder,
 }: {
   provider: Provider;
   // undefined while it is unknown or not this user's to see, null when it could not be loaded.
@@ -96,6 +98,14 @@ export function ProviderGridCard({
   onDuplicate: () => void;
   hasDraft: boolean;
   order?: {up: boolean; down: boolean; move: (step: number) => void};
+  reorder?: {
+    active: boolean;
+    start: (event: DragEvent) => void;
+    end: () => void;
+    leave: () => void;
+    over: (event: DragEvent) => void;
+    drop: (event: DragEvent) => void;
+  };
 }) {
   const duplicateButton = (
     <Button
@@ -129,9 +139,29 @@ export function ProviderGridCard({
   );
 
   return (
-    <Card className="gap-0 py-0">
+    <Card
+      className={cn("gap-0 py-0", reorder?.active && "ring-2 ring-primary")}
+      onDragOver={reorder?.over}
+      onDrop={reorder?.drop}
+      onDragLeave={event => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+          reorder?.leave();
+        }
+      }}
+    >
       <CardContent className="flex h-full flex-col gap-3 p-4">
         <div className="flex items-start gap-2">
+          {reorder ? (
+            <span
+              draggable
+              title={i18next.t("agent:Drag to reorder")}
+              className="text-muted-foreground cursor-grab active:cursor-grabbing"
+              onDragStart={reorder.start}
+              onDragEnd={reorder.end}
+            >
+              <GripVertical className="size-4" />
+            </span>
+          ) : null}
           <ProviderIcon icon={provider.icon} baseUrl={provider.baseUrl} alt={provider.name} size={22} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">

@@ -302,7 +302,7 @@ Codex is the exception: its ChatGPT sign-in talks to an endpoint no provider sta
 
 ### When a provider cannot answer: fallbacks and model routing
 
-Administrators can use the arrows on a provider card to move it earlier or later in the list, including onto the next or previous page. The desktop tray uses the same order.
+Administrators can drag a provider card by its handle onto another card on the same page to move it to that position. The arrows also move it earlier or later, including onto the next or previous page. The desktop tray uses the same order.
 
 The search box above the cards finds providers across all pages by name, endpoint, notes or model; every word typed has to match. The status menu shows only enabled or disabled providers. The arrows are hidden while either is set.
 
