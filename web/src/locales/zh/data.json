@@ -1562,6 +1562,8 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "Default model": "默认模型",
+    "Default model hint": "将该供应商应用到Agent时默认使用的模型，其他已配置模型仍可使用。",
     "All statuses": "全部状态",
     "API Key": "API密钥",
     "API Key hint": "已保存的密钥不会返回给浏览器。保持***不变即可沿用当前密钥，清空该字段则删除密钥。",

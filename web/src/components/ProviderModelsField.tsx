@@ -19,6 +19,7 @@ import i18next from "i18next";
 import * as ProviderBackend from "@/backend/ProviderBackend";
 import * as Setting from "@/Setting";
 import {Field} from "@/components/shared/form-dialog";
+import {SimpleSelect} from "@/components/shared/simple-select";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -139,6 +140,16 @@ export function ProviderModelsField({
         suggestions={fetched ?? modelPresets(provider.type)}
         onChange={onChange}
       />
+      {models.length > 0 ? (
+        <Field label={i18next.t("provider:Default model")} hint={i18next.t("provider:Default model hint")}>
+          <SimpleSelect
+            aria-label={i18next.t("provider:Default model")}
+            value={models[0]}
+            options={models}
+            onChange={model => onChange([model, ...models.filter(item => item !== model)])}
+          />
+        </Field>
+      ) : null}
       {/* An empty list only means "any model" for a provider that forwards the
           caller's login. Anywhere else it means the router will never pick this
           provider, which is worth saying before the form is submitted. */}
