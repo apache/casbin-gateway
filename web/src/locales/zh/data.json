@@ -18,6 +18,7 @@
     "Username": "用户名"
   },
   "agent": {
+    "Questions": "提问",
     "Shell": "Shell",
     "All projects": "全部项目",
     "Project directory": "项目目录",

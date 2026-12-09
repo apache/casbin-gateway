@@ -15,7 +15,7 @@
 import * as React from "react";
 import {useTranslation} from "react-i18next";
 import {Link, useParams, useSearchParams} from "react-router-dom";
-import {ArrowLeft, Bot, ChevronDown, ChevronUp, Copy, Download, Image as ImageIcon, RefreshCw, Search, Wrench, X} from "lucide-react";
+import {ArrowLeft, Bot, ChevronDown, ChevronUp, Copy, Download, Image as ImageIcon, ListOrdered, RefreshCw, Search, Wrench, X} from "lucide-react";
 import i18next from "i18next";
 
 import * as AgentBackend from "@/backend/AgentBackend";
@@ -27,11 +27,13 @@ import {MessageAlert} from "@/components/ui/alert";
 import {Badge, type BadgeVariant} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 import {Card, CardContent} from "@/components/ui/card";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import {Input} from "@/components/ui/input";
 import {SimpleTooltip} from "@/components/ui/tooltip";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {defaultResumeShell, sessionProjectResumeCommand, sessionResumeCommand, type ResumeShell} from "@/lib/agent-sessions";
 import {transcriptFileName, transcriptMarkdown} from "@/lib/transcript-markdown";
+import {transcriptOutline, type TranscriptQuestion} from "@/lib/transcript-outline";
 import {findTranscriptMatches, type TranscriptMatch} from "@/lib/transcript-search";
 import {transcriptView, type TranscriptView} from "@/lib/transcript-view";
 import type {Account, AgentMessage, AgentMessageBlock, AgentTranscript} from "@/types";
@@ -126,7 +128,7 @@ const MessageView = React.memo(function MessageView({message, number, matches, a
   language: string;
 }) {
   return (
-    <div className="rounded-lg border">
+    <div data-message={number} tabIndex={-1} className="focus-visible:ring-ring scroll-mt-36 rounded-lg border outline-none focus-visible:ring-2">
       <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
         <Badge variant={ROLE_VARIANTS[message.role] ?? "secondary"}>{message.role}</Badge>
         <span className="text-muted-foreground text-xs">#{number + 1}</span>
@@ -147,13 +149,51 @@ const MessageView = React.memo(function MessageView({message, number, matches, a
   );
 });
 
+function QuestionMenu({questions, onSelect}: {questions: TranscriptQuestion[]; onSelect: (number: number) => void}) {
+  const target = React.useRef<number | null>(null);
+  const label = i18next.t("agent:Questions");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="sm">
+          <ListOrdered />
+          {label}
+          <Badge variant="muted">{questions.length}</Badge>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="max-h-80 w-[min(24rem,calc(100vw-2rem))]"
+        onCloseAutoFocus={event => {
+          // Focus goes to the chosen message instead of back to the button.
+          if (target.current !== null) {
+            event.preventDefault();
+            onSelect(target.current);
+            target.current = null;
+          }
+        }}
+      >
+        <DropdownMenuLabel>{label}</DropdownMenuLabel>
+        {questions.map((question, position) => (
+          <DropdownMenuItem key={question.number} className="items-start" onSelect={() => { target.current = question.number; }}>
+            <span className="text-muted-foreground shrink-0 tabular-nums">{position + 1}.</span>
+            <span className="line-clamp-2 min-w-0 break-words">{question.preview || i18next.t("agent:Image")}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function TranscriptMessages({messages: allMessages}: {messages: AgentMessage[]}) {
   const {i18n} = useTranslation();
   const [view, setView] = React.useState<TranscriptView>("all");
   const [query, setQuery] = React.useState("");
   const [search, setSearch] = React.useState("");
   const [matchIndex, setMatchIndex] = React.useState(0);
+  const [jump, setJump] = React.useState<number | null>(null);
   const {messages, numbers} = React.useMemo(() => transcriptView(allMessages, view), [allMessages, view]);
+  const questions = React.useMemo(() => transcriptOutline(allMessages), [allMessages]);
   const {byMessage, messageIndices, limited} = React.useMemo(
     () => findTranscriptMatches(messages, search),
     [messages, search],
@@ -181,6 +221,25 @@ function TranscriptMessages({messages: allMessages}: {messages: AgentMessage[]})
       content.current?.querySelector("[data-current-match]")?.scrollIntoView({block: "center", inline: "nearest"});
     }
   }, [active, byMessage, pending]);
+
+  React.useEffect(() => {
+    if (jump === null) {
+      return;
+    }
+    const message = content.current?.querySelector<HTMLElement>(`[data-message="${jump}"]`);
+    message?.focus({preventScroll: true});
+    message?.scrollIntoView({block: "start"});
+    setJump(null);
+  }, [jump, numbers]);
+
+  // The tool calls view hides the questions, so jumping to one shows everything.
+  const jumpTo = (number: number) => {
+    if (!numbers.includes(number)) {
+      setView("all");
+      setMatchIndex(0);
+    }
+    setJump(number);
+  };
 
   const updateQuery = (value: string) => {
     setQuery(value);
@@ -226,6 +285,7 @@ function TranscriptMessages({messages: allMessages}: {messages: AgentMessage[]})
             <TabsTrigger value="tools">{i18next.t("agent:Tool calls")}</TabsTrigger>
           </TabsList>
         </Tabs>
+        {questions.length > 0 ? <QuestionMenu questions={questions} onSelect={jumpTo} /> : null}
         <div className="relative min-w-32 flex-1 sm:max-w-xs">
           <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4" />
           <Input

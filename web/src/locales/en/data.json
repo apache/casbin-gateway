@@ -18,6 +18,7 @@
     "Username": "Username"
   },
   "agent": {
+    "Questions": "Questions",
     "Shell": "Shell",
     "All projects": "All projects",
     "Project directory": "Project directory",
