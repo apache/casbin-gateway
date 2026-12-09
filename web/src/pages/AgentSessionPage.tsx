@@ -29,9 +29,11 @@ import {Button} from "@/components/ui/button";
 import {Card, CardContent} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";
 import {SimpleTooltip} from "@/components/ui/tooltip";
+import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {sessionResumeCommand} from "@/lib/agent-sessions";
 import {transcriptFileName, transcriptMarkdown} from "@/lib/transcript-markdown";
 import {findTranscriptMatches, type TranscriptMatch} from "@/lib/transcript-search";
+import {transcriptView, type TranscriptView} from "@/lib/transcript-view";
 import type {Account, AgentMessage, AgentMessageBlock, AgentTranscript} from "@/types";
 
 const ROLE_VARIANTS: Record<string, BadgeVariant> = {
@@ -116,9 +118,9 @@ function BlockView({block, matches, active}: {
   }
 }
 
-const MessageView = React.memo(function MessageView({message, index, matches, active, language}: {
+const MessageView = React.memo(function MessageView({message, number, matches, active, language}: {
   message: AgentMessage;
-  index: number;
+  number: number;
   matches?: Map<number, TranscriptMatch[]>;
   active: number;
   language: string;
@@ -127,7 +129,7 @@ const MessageView = React.memo(function MessageView({message, index, matches, ac
     <div className="rounded-lg border">
       <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
         <Badge variant={ROLE_VARIANTS[message.role] ?? "secondary"}>{message.role}</Badge>
-        <span className="text-muted-foreground text-xs">#{index + 1}</span>
+        <span className="text-muted-foreground text-xs">#{number + 1}</span>
         {message.time ? (
           <span className="text-muted-foreground text-xs">{new Date(message.time).toLocaleString(language)}</span>
         ) : null}
@@ -145,11 +147,13 @@ const MessageView = React.memo(function MessageView({message, index, matches, ac
   );
 });
 
-function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
+function TranscriptMessages({messages: allMessages}: {messages: AgentMessage[]}) {
   const {i18n} = useTranslation();
+  const [view, setView] = React.useState<TranscriptView>("all");
   const [query, setQuery] = React.useState("");
   const [search, setSearch] = React.useState("");
   const [matchIndex, setMatchIndex] = React.useState(0);
+  const {messages, numbers} = React.useMemo(() => transcriptView(allMessages, view), [allMessages, view]);
   const {byMessage, messageIndices, limited} = React.useMemo(
     () => findTranscriptMatches(messages, search),
     [messages, search],
@@ -209,6 +213,19 @@ function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
         aria-label={searchLabel}
         className="bg-background sticky top-13 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border p-2"
       >
+        <Tabs
+          value={view}
+          onValueChange={value => {
+            setView(value as TranscriptView);
+            setMatchIndex(0);
+          }}
+        >
+          <TabsList aria-label={i18next.t("agent:Transcript view")}>
+            <TabsTrigger value="all">{i18next.t("agent:All activity")}</TabsTrigger>
+            <TabsTrigger value="chat">{i18next.t("agent:Conversation")}</TabsTrigger>
+            <TabsTrigger value="tools">{i18next.t("agent:Tool calls")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <div className="relative min-w-32 flex-1 sm:max-w-xs">
           <Search aria-hidden="true" className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4" />
           <Input
@@ -266,11 +283,14 @@ function TranscriptMessages({messages}: {messages: AgentMessage[]}) {
         <span role="status" className="text-muted-foreground text-xs tabular-nums max-sm:w-full">{status}</span>
       </div>
       <div ref={content} className="grid gap-3">
+        {messages.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">{i18next.t("agent:No messages in this view")}</p>
+        ) : null}
         {messages.map((message, index) => (
           <MessageView
-            key={index}
+            key={numbers[index]}
             message={message}
-            index={index}
+            number={numbers[index]}
             matches={byMessage.get(index)}
             active={messageIndices[active] === index ? active : -1}
             language={i18n.language}

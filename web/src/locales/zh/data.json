@@ -18,6 +18,11 @@
     "Username": "用户名"
   },
   "agent": {
+    "Transcript view": "会话视图",
+    "All activity": "全部",
+    "Conversation": "对话",
+    "Tool calls": "工具调用",
+    "No messages in this view": "当前视图没有消息",
     "Copy Markdown": "复制Markdown",
     "Transcript copied as Markdown": "已将会话记录复制为Markdown",
     "Failed to copy the transcript": "复制会话记录失败",

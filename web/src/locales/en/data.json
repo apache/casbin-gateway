@@ -18,6 +18,11 @@
     "Username": "Username"
   },
   "agent": {
+    "Transcript view": "Transcript view",
+    "All activity": "All activity",
+    "Conversation": "Conversation",
+    "Tool calls": "Tool calls",
+    "No messages in this view": "No messages in this view",
     "Copy Markdown": "Copy Markdown",
     "Transcript copied as Markdown": "Transcript copied as Markdown",
     "Failed to copy the transcript": "Failed to copy the transcript",
