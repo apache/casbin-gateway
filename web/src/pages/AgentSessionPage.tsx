@@ -29,9 +29,11 @@ import {Button} from "@/components/ui/button";
 import {Card, CardContent} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";
 import {SimpleTooltip} from "@/components/ui/tooltip";
+import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {sessionResumeCommand} from "@/lib/agent-sessions";
 import {transcriptFileName, transcriptMarkdown} from "@/lib/transcript-markdown";
 import {findTranscriptMatches, type TranscriptMatch} from "@/lib/transcript-search";
+import {transcriptView, type TranscriptView} from "@/lib/transcript-view";
 import type {Account, AgentMessage, AgentMessageBlock, AgentTranscript} from "@/types";
 
 const ROLE_VARIANTS: Record<string, BadgeVariant> = {
@@ -309,6 +311,7 @@ function downloadMarkdown(name: string, text: string) {
 }
 
 function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey: string}) {
+  const [view, setView] = React.useState<TranscriptView>("all");
   const [transcript, setTranscript] = React.useState<AgentTranscript | null>(null);
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
@@ -342,6 +345,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
 
   const session = transcript?.session;
   const messages = transcript?.messages ?? [];
+  const visibleMessages = React.useMemo(() => transcriptView(transcript?.messages ?? [], view), [transcript, view]);
   const command = session && !loading && !error ? sessionResumeCommand(session) : "";
 
   const ready = !loading && !error ? transcript : null;
@@ -427,7 +431,19 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
           </CardContent>
         </Card>
       ) : messages.length > 0 ? (
-        <TranscriptMessages messages={messages} />
+        <div className="space-y-3">
+          <Tabs value={view} onValueChange={value => setView(value as TranscriptView)}>
+            <TabsList aria-label={i18next.t("agent:Transcript view")}>
+              <TabsTrigger value="all">{i18next.t("agent:All activity")}</TabsTrigger>
+              <TabsTrigger value="chat">{i18next.t("agent:Conversation only")}</TabsTrigger>
+              <TabsTrigger value="tools">{i18next.t("agent:Tool activity")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <p className="text-muted-foreground text-xs">{i18next.t("agent:Transcript view hint")}</p>
+          {visibleMessages.length ? <TranscriptMessages messages={visibleMessages} /> : (
+            <Card><CardContent className="text-muted-foreground py-8 text-center text-sm">{i18next.t("agent:No messages in this view")}</CardContent></Card>
+          )}
+        </div>
       ) : null}
     </PageContainer>
   );

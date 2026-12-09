@@ -18,6 +18,12 @@
     "Username": "用户名"
   },
   "agent": {
+    "Transcript view": "会话视图",
+    "All activity": "全部活动",
+    "Conversation only": "仅对话",
+    "Tool activity": "工具活动",
+    "Transcript view hint": "查找仅搜索当前视图，Markdown下载仍包含全部已加载记录。",
+    "No messages in this view": "当前视图没有记录",
     "Import current CLI provider": "导入当前CLI供应商",
     "Native provider import hint": "预览此安装所用的自定义端点和模型。保存会将API密钥复制到Gateway，并保留现有CLI配置。",
     "Preview current provider": "预览当前供应商",

@@ -18,6 +18,12 @@
     "Username": "Username"
   },
   "agent": {
+    "Transcript view": "Transcript view",
+    "All activity": "All activity",
+    "Conversation only": "Conversation only",
+    "Tool activity": "Tool activity",
+    "Transcript view hint": "Find searches the selected view. Markdown downloads include all loaded messages.",
+    "No messages in this view": "No messages in this view",
     "Import current CLI provider": "Import current CLI provider",
     "Native provider import hint": "Preview the custom endpoint and model used by this installation. Saving copies the API key into Gateway and leaves the CLI configuration in place.",
     "Preview current provider": "Preview current provider",
