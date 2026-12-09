@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import * as React from "react";
 import i18next from "i18next";
 
 import {CodeBlock, CopyButton} from "@/components/shared/misc";
@@ -20,13 +19,17 @@ import {SimpleSelect} from "@/components/shared/simple-select";
 import {sessionProjectResumeCommand, type ResumeShell} from "@/lib/agent-sessions";
 import type {AgentSession} from "@/types";
 
-export function SessionProjectResume({session}: {session: AgentSession}) {
-  const [shell, setShell] = React.useState<ResumeShell>(
-    /^[a-z]:[\\/]|^\\\\/i.test(session.cwd ?? "") ? "powershell" : "bash",
-  );
-  const command = sessionProjectResumeCommand(session, shell);
+export type {ResumeShell} from "@/lib/agent-sessions";
+
+export function SessionProjectResume({session, shell, onShellChange}: {
+  session: AgentSession;
+  shell?: ResumeShell;
+  onShellChange: (shell: ResumeShell) => void;
+}) {
+  const selectedShell = shell ?? (/^[a-z]:[\\/]|^\\\\/i.test(session.cwd ?? "") ? "powershell" : "bash");
+  const command = sessionProjectResumeCommand(session, selectedShell);
   if (!command) {
-    return null;
+    return <p className="text-muted-foreground text-sm">{i18next.t("agent:Directory command unavailable")}</p>;
   }
   return (
     <div className="space-y-2 border-t pt-3">
@@ -36,8 +39,8 @@ export function SessionProjectResume({session}: {session: AgentSession}) {
           aria-label={i18next.t("agent:Resume command shell")}
           className="w-40"
           size="sm"
-          value={shell}
-          onChange={value => setShell(value as ResumeShell)}
+          value={selectedShell}
+          onChange={value => onShellChange(value as ResumeShell)}
           options={[{label: "Bash / zsh", value: "bash"}, {label: "PowerShell", value: "powershell"}]}
         />
       </div>

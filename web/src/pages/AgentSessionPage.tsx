@@ -23,7 +23,7 @@ import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
 import {CodeBlock, CopyButton, UnauthorizedResult} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
-import {SessionProjectResume} from "@/components/SessionProjectResume";
+import {SessionProjectResume, type ResumeShell} from "@/components/SessionProjectResume";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge, type BadgeVariant} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
@@ -314,6 +314,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [refresh, setRefresh] = React.useState(0);
+  const [resumeShell, setResumeShell] = React.useState<ResumeShell>();
   React.useEffect(() => {
     if (!sessionKey) return;
     let current = true;
@@ -416,7 +417,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
             <CodeBlock className="min-w-0 flex-1">{command}</CodeBlock>
             <CopyButton size="icon-sm" value={command} label={i18next.t("agent:Copy resume command")} />
           </div>
-          {session?.cwd ? <SessionProjectResume key={session.cwd} session={session} /> : null}
+          {session?.cwd ? <SessionProjectResume session={session} shell={resumeShell} onShellChange={setResumeShell} /> : null}
         </section>
       ) : null}
 

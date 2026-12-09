@@ -123,6 +123,7 @@
     "Choose a direct-compatible provider": "请选择已启用且支持直连的供应商。",
     "Direct mode hint": "直接把该供应商的Base URL和密钥写入Agent配置文件。切换供应商会重写文件，且需要重启Agent才能生效。",
     "Direct mode permission hint": "该Agent客户端直连供应商，请求不经过网关，这里的规则不会生效。请把它切回经网关转发。",
+    "Directory command unavailable": "此目录包含控制字符。请在终端中打开该目录，再运行普通续接命令。",
     "Download Markdown": "下载Markdown",
     "Drag to reorder": "拖动以调整顺序",
     "Drive a browser": "操作浏览器",
