@@ -23,6 +23,7 @@ import {CodeText} from "@/components/shared/misc";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
+import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -70,8 +71,35 @@ export function PromptDialog({
   const [saving, setSaving] = React.useState(false);
   const [pane, setPane] = React.useState<Pane>("edit");
   const [error, setError] = React.useState("");
+  const [discardOpen, setDiscardOpen] = React.useState(false);
+  const [read, setRead] = React.useState(false);
+  const [retry, setRetry] = React.useState(0);
 
   const item = target?.item;
+  const dirty = Boolean(item) && content !== loaded;
+
+  React.useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const requestOpenChange = (open: boolean) => {
+    if (saving) {
+      return;
+    }
+    if (!open && dirty) {
+      setDiscardOpen(true);
+    } else {
+      onOpenChange(open);
+    }
+  };
 
   React.useEffect(() => {
     if (!item) {
@@ -80,6 +108,8 @@ export function PromptDialog({
 
     let current = true;
     setContent("");
+    setRead(false);
+    setDiscardOpen(false);
     setLoaded("");
     setPane("edit");
     setError("");
@@ -90,6 +120,7 @@ export function PromptDialog({
           return;
         }
         if (res.status === "ok") {
+          setRead(true);
           setContent(res.data?.content ?? "");
           setLoaded(res.data?.content ?? "");
         } else {
@@ -102,10 +133,10 @@ export function PromptDialog({
     return () => {
       current = false;
     };
-  }, [item]);
+  }, [item, retry]);
 
   const save = () => {
-    if (!item) {
+    if (!item || !read || saving) {
       return;
     }
 
@@ -126,7 +157,7 @@ export function PromptDialog({
   };
 
   return (
-    <Dialog open={Boolean(target)} onOpenChange={onOpenChange}>
+    <Dialog open={Boolean(target)} onOpenChange={requestOpenChange}>
       <DialogContent className="flex max-h-[85vh] flex-col gap-3 overflow-hidden sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -161,12 +192,13 @@ export function PromptDialog({
             </Tabs>
           </div>
 
-          {error ? <MessageAlert description={error} /> : null}
+          {error ? <MessageAlert description={error} action={!read && !loading ? <Button variant="outline" onClick={() => setRetry(value => value + 1)}>{i18next.t("general:Retry")}</Button> : undefined} /> : null}
           {loading ? (
             <Loading />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-2">
               <Textarea
+                disabled={!read || saving}
                 value={content}
                 onChange={event => setContent(event.target.value)}
                 spellCheck={false}
@@ -195,14 +227,26 @@ export function PromptDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={saving} onClick={() => requestOpenChange(false)}>
             {i18next.t("general:Cancel")}
           </Button>
-          <Button onClick={save} disabled={loading || saving || content === loaded}>
+          <Button onClick={save} disabled={!read || loading || saving || content === loaded}>
             {i18next.t("general:Save")}
           </Button>
         </DialogFooter>
       </DialogContent>
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{i18next.t("agentConfig:Discard unsaved instructions?")}</AlertDialogTitle>
+            <AlertDialogDescription>{i18next.t("agentConfig:Unsaved instructions hint")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{i18next.t("agentConfig:Keep editing")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => onOpenChange(false)}>{i18next.t("agentConfig:Discard changes")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

@@ -504,6 +504,10 @@
     "Pool sticky hint": "一个对话会留在回答它的供应商上，直到空闲15分钟，这样能复用提示词缓存；额度用完的订阅在窗口重置前排到最后。"
   },
   "agentConfig": {
+    "Discard unsaved instructions?": "放弃未保存的指令？",
+    "Unsaved instructions hint": "修改尚未保存。可继续编辑以保留内容，或放弃修改并关闭。",
+    "Keep editing": "继续编辑",
+    "Discard changes": "放弃修改",
     "1 file": "1个文件",
     "1 skill in this source": "该来源共1个技能",
     "A server here has no command or URL": "其中有服务器既没有命令也没有URL",
