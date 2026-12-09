@@ -1372,6 +1372,8 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "Default model": "Default model",
+    "Default model hint": "The model an agent starts with when this provider is applied. Other configured models remain available.",
     "All statuses": "All statuses",
     "API Key": "API Key",
     "API Key hint": "The stored key is never sent back to the browser. Leave *** as it is to keep the current key, or clear the field to remove it.",
