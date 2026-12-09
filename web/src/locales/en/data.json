@@ -504,6 +504,10 @@
     "Pool sticky hint": "A conversation stays on the provider that answered it until it has been idle for 15 minutes, so its prompt cache is reused, and a plan that has run out waits behind the others until its window resets."
   },
   "agentConfig": {
+    "Discard unsaved instructions?": "Discard unsaved instructions?",
+    "Unsaved instructions hint": "Your edits have not been saved. Keep editing to preserve them, or discard them to close.",
+    "Keep editing": "Keep editing",
+    "Discard changes": "Discard changes",
     "1 file": "1 file",
     "1 skill in this source": "1 skill in this source",
     "A server here has no command or URL": "A server here has no command or URL",
