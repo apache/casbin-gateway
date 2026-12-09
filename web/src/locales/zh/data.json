@@ -23,7 +23,7 @@
     "Unarchived": "未归档",
     "Project directory": "项目目录",
     "All projects": "全部项目",
-    "Clear session filters": "清除会话筛选",
+    "Reset session selectors": "重置会话筛选项",
     "No sessions match these filters": "没有符合筛选条件的会话",
     "Import current CLI provider": "导入当前CLI供应商",
     "Native provider import hint": "预览此安装所用的自定义端点和模型。保存会将API密钥复制到Gateway，并保留现有CLI配置。",

@@ -157,7 +157,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   );
 
   const monitored = ordered.filter(session => !session.historical).length;
-  const projects = Array.from(new Set(sessions.map(session => session.cwd).filter((path): path is string => Boolean(path)))).sort();
+  const projects = Array.from(new Set([...sessions.map(session => session.cwd).filter((path): path is string => Boolean(path)), ...(project ? [project] : [])])).sort();
   const filtered = source !== "all" || agent !== "" || archive !== "" || project !== "";
   const historical = ordered.length - monitored;
   const records = ordered.reduce((total, session) => total + (session.recordCount || 0), 0);
@@ -406,7 +406,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
             ...projects.map(path => ({label: path, value: path})),
           ]}
         />
-        {filtered ? <Button variant="ghost" onClick={() => { setArchive(""); setProject(""); setAgent(""); setSource("all"); }}>{i18next.t("agent:Clear session filters")}</Button> : null}
+        {filtered ? <Button variant="ghost" onClick={() => { setArchive(""); setProject(""); setAgent(""); setSource("all"); }}>{i18next.t("agent:Reset session selectors")}</Button> : null}
       </div>
 
       <DataTable
@@ -422,7 +422,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         pageSize={20}
         searchable
         emptyIcon={MessageSquare}
-        emptyText={i18next.t(filtered ? "agent:No sessions match these filters" : "agent:No agent sessions yet")}
+        emptyText={i18next.t(ordered.length > 0 ? "agent:No sessions match these filters" : "agent:No agent sessions yet")}
       />
     </PageContainer>
   );

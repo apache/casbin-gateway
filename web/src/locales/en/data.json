@@ -23,7 +23,7 @@
     "Unarchived": "Unarchived",
     "Project directory": "Project directory",
     "All projects": "All projects",
-    "Clear session filters": "Clear session filters",
+    "Reset session selectors": "Reset session selectors",
     "No sessions match these filters": "No sessions match these filters",
     "Import current CLI provider": "Import current CLI provider",
     "Native provider import hint": "Preview the custom endpoint and model used by this installation. Saving copies the API key into Gateway and leaves the CLI configuration in place.",
