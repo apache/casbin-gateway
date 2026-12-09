@@ -52,6 +52,17 @@ function copyBySelection(text: string) {
   return copied;
 }
 
+export async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // The clipboard API is missing on a plain-HTTP deployment and refuses an
+    // unfocused document, so the older selection copy has to carry those.
+  }
+  return copyBySelection(text);
+}
+
 /** Copies text to the clipboard and confirms it in place for a moment. */
 export function CopyButton({
   value,
@@ -76,16 +87,7 @@ export function CopyButton({
   }, [copied]);
 
   const handleCopy = async() => {
-    const text = String(value ?? "");
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      return;
-    } catch {
-      // The clipboard API is missing on a plain-HTTP deployment and refuses an
-      // unfocused document, so the older selection copy has to carry those.
-    }
-    setCopied(copyBySelection(text));
+    setCopied(await copyText(String(value ?? "")));
   };
 
   return (

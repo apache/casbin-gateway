@@ -15,13 +15,13 @@
 import * as React from "react";
 import {useTranslation} from "react-i18next";
 import {Link, useParams, useSearchParams} from "react-router-dom";
-import {ArrowLeft, Bot, ChevronDown, ChevronUp, Download, Image as ImageIcon, RefreshCw, Search, Wrench, X} from "lucide-react";
+import {ArrowLeft, Bot, ChevronDown, ChevronUp, Copy, Download, Image as ImageIcon, RefreshCw, Search, Wrench, X} from "lucide-react";
 import i18next from "i18next";
 
 import * as AgentBackend from "@/backend/AgentBackend";
 import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
-import {CodeBlock, CopyButton, UnauthorizedResult} from "@/components/shared/misc";
+import {CodeBlock, CopyButton, UnauthorizedResult, copyText} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge, type BadgeVariant} from "@/components/ui/badge";
@@ -358,6 +358,18 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
     }
   };
 
+  const copyTranscript = async() => {
+    if (ready === null) {
+      return;
+    }
+
+    if (await copyText(transcriptMarkdown(ready))) {
+      Setting.showMessage("success", i18next.t("agent:Transcript copied as Markdown"));
+    } else {
+      Setting.showMessage("error", i18next.t("agent:Failed to copy the transcript"));
+    }
+  };
+
   return (
     <PageContainer>
       <PageHeader
@@ -374,6 +386,10 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
             <Button variant="outline" size="sm" onClick={downloadTranscript} disabled={ready === null}>
               <Download />
               {i18next.t("agent:Download Markdown")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void copyTranscript()} disabled={ready === null}>
+              <Copy />
+              {i18next.t("agent:Copy Markdown")}
             </Button>
             <Button variant="outline" size="sm" onClick={reload} loading={loading}>
               <RefreshCw />

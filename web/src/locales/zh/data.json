@@ -18,6 +18,9 @@
     "Username": "用户名"
   },
   "agent": {
+    "Copy Markdown": "复制Markdown",
+    "Transcript copied as Markdown": "已将会话记录复制为Markdown",
+    "Failed to copy the transcript": "复制会话记录失败",
     "Import current CLI provider": "导入当前CLI供应商",
     "Native provider import hint": "预览此安装所用的自定义端点和模型。保存会将API密钥复制到Gateway，并保留现有CLI配置。",
     "Preview current provider": "预览当前供应商",
