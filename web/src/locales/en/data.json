@@ -1372,6 +1372,11 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "Check address": "Check address",
+    "Address check hint": "Checks the address only; does not verify the API key or model.",
+    "Address check failed": "Address check failed",
+    "Address reachable": "Address reachable",
+    "Address unreachable": "Address unreachable",
     "All statuses": "All statuses",
     "API Key": "API Key",
     "API Key hint": "The stored key is never sent back to the browser. Leave *** as it is to keep the current key, or clear the field to remove it.",

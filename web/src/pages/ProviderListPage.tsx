@@ -619,6 +619,7 @@ export default function ProviderListPage({account}: {account: Account}) {
                 onEdit={() => navigate(`/providers/${provider.owner}/${provider.name}`)}
                 onDuplicate={() => duplicateProvider(provider)}
                 hasDraft={draft !== null}
+                canCheckAddress={isAdmin}
                 // Positions in a filtered listing are not catalog positions.
                 order={isAdmin && !filtered && total > 1 ? {
                   up: (page > 1 || index > 0) && !moving && !loading && !error,

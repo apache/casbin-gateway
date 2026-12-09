@@ -16,6 +16,7 @@ import {ArrowDown, ArrowUp, CircleX, Copy, LogIn, Pencil, Trash2} from "lucide-r
 import i18next from "i18next";
 
 import {ProviderIcon} from "@/components/ProviderIcon";
+import {ProviderConnectivityCheck} from "@/components/ProviderConnectivityCheck";
 import {QuotaBadge} from "@/components/ProviderQuota";
 import {ConfirmDialog} from "@/components/shared/confirm-dialog";
 import {Badge} from "@/components/ui/badge";
@@ -82,6 +83,7 @@ export function ProviderGridCard({
   onBind,
   onDuplicate,
   hasDraft,
+  canCheckAddress = false,
   order,
 }: {
   provider: Provider;
@@ -95,6 +97,7 @@ export function ProviderGridCard({
   onBind: (agent: Agent) => void;
   onDuplicate: () => void;
   hasDraft: boolean;
+  canCheckAddress?: boolean;
   order?: {up: boolean; down: boolean; move: (step: number) => void};
 }) {
   const duplicateButton = (
@@ -228,6 +231,7 @@ export function ProviderGridCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+          {canCheckAddress ? <ProviderConnectivityCheck key={`${id}/${provider.baseUrl}`} id={id} disabled={!provider.baseUrl} /> : null}
           {others.length === 0 ? null : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

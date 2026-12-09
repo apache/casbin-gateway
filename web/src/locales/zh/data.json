@@ -1558,6 +1558,11 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "Check address": "检查地址",
+    "Address check hint": "仅检查地址能否连接，不验证API密钥或模型。",
+    "Address check failed": "地址检查失败",
+    "Address reachable": "地址可达",
+    "Address unreachable": "地址不可达",
     "All statuses": "全部状态",
     "API Key": "API密钥",
     "API Key hint": "已保存的密钥不会返回给浏览器。保持***不变即可沿用当前密钥，清空该字段则删除密钥。",
