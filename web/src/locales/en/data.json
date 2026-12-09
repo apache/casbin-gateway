@@ -18,6 +18,11 @@
     "Username": "Username"
   },
   "agent": {
+    "All projects": "All projects",
+    "Project directory": "Project directory",
+    "Archived or not": "Archived or not",
+    "Not archived": "Not archived",
+    "No sessions match these filters": "No sessions match these filters",
     "Transcript view": "Transcript view",
     "All activity": "All activity",
     "Conversation": "Conversation",

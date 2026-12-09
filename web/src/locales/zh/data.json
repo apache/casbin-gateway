@@ -18,6 +18,11 @@
     "Username": "用户名"
   },
   "agent": {
+    "All projects": "全部项目",
+    "Project directory": "项目目录",
+    "Archived or not": "全部归档状态",
+    "Not archived": "未归档",
+    "No sessions match these filters": "没有符合筛选条件的会话",
     "Transcript view": "会话视图",
     "All activity": "全部",
     "Conversation": "对话",

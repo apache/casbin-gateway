@@ -24,7 +24,7 @@ import {DataTable, type Column} from "@/components/shared/data-table";
 import {CopyButton, UnauthorizedResult} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
 import {agentOption} from "@/components/shared/brand-options";
-import {SimpleSelect} from "@/components/shared/simple-select";
+import {SearchSelect, SimpleSelect} from "@/components/shared/simple-select";
 import {StatCard} from "@/components/shared/stat-card";
 import {SimpleTooltip} from "@/components/ui/tooltip";
 import {MessageAlert} from "@/components/ui/alert";
@@ -102,6 +102,8 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   const [autoRefresh, setAutoRefresh] = React.useState(true);
   const [source, setSource] = React.useState<SourceFilter>("all");
   const [agent, setAgent] = React.useState("");
+  const [archive, setArchive] = React.useState("");
+  const [project, setProject] = React.useState("");
   const isAdmin = Setting.isAdminUser(account);
 
   // The poll below runs every few seconds and must not spin the refresh button
@@ -154,6 +156,13 @@ export default function AgentSessionsPage({account}: {account: Account}) {
     [sessions],
   );
 
+  // The chosen project stays listed after its last session is gone, so the
+  // filter does not silently change under a refresh.
+  const projectOptions = React.useMemo(
+    () => Array.from(new Set([...sessions.map(session => session.cwd ?? ""), project].filter(Boolean))).sort(),
+    [project, sessions],
+  );
+
   const monitored = ordered.filter(session => !session.historical).length;
   const historical = ordered.length - monitored;
   const records = ordered.reduce((total, session) => total + (session.recordCount || 0), 0);
@@ -165,9 +174,11 @@ export default function AgentSessionsPage({account}: {account: Account}) {
       ordered.filter(session => {
         const matchesSource =
           source === "all" || (source === "historical" ? Boolean(session.historical) : !session.historical);
-        return matchesSource && (agent === "" || session.agent === agent);
+        return matchesSource && (agent === "" || session.agent === agent) &&
+          (archive === "" || Boolean(session.archived) === (archive === "archived")) &&
+          (project === "" || session.cwd === project);
       }),
-    [agent, ordered, source],
+    [agent, archive, ordered, project, source],
   );
 
   if (!isAdmin) {
@@ -366,16 +377,38 @@ export default function AgentSessionsPage({account}: {account: Account}) {
           </TabsList>
         </Tabs>
 
-        <SimpleSelect
-          className="w-[200px]"
-          value={agent}
-          onChange={setAgent}
-          aria-label={i18next.t("agent:Agent")}
-          options={[
-            {label: i18next.t("agent:All agents"), value: ""},
-            ...agentOptions.map(name => agentOption(name)),
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchSelect
+            className="w-full sm:w-[280px]"
+            value={project}
+            onChange={setProject}
+            placeholder={i18next.t("agent:All projects")}
+            searchPlaceholder={i18next.t("agent:Project directory")}
+            allowClear
+            options={projectOptions}
+          />
+          <SimpleSelect
+            className="w-[160px]"
+            value={archive}
+            onChange={setArchive}
+            aria-label={i18next.t("agent:Archived")}
+            options={[
+              {label: i18next.t("agent:Archived or not"), value: ""},
+              {label: i18next.t("agent:Archived"), value: "archived"},
+              {label: i18next.t("agent:Not archived"), value: "active"},
+            ]}
+          />
+          <SimpleSelect
+            className="w-[200px]"
+            value={agent}
+            onChange={setAgent}
+            aria-label={i18next.t("agent:Agent")}
+            options={[
+              {label: i18next.t("agent:All agents"), value: ""},
+              ...agentOptions.map(name => agentOption(name)),
+            ]}
+          />
+        </div>
       </div>
 
       <DataTable
@@ -391,7 +424,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         pageSize={20}
         searchable
         emptyIcon={MessageSquare}
-        emptyText={i18next.t("agent:No agent sessions yet")}
+        emptyText={ordered.length > 0 ? i18next.t("agent:No sessions match these filters") : i18next.t("agent:No agent sessions yet")}
       />
     </PageContainer>
   );
