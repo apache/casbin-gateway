@@ -23,16 +23,17 @@ import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
 import {CodeBlock, CopyButton, UnauthorizedResult} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
+import {SimpleSelect} from "@/components/shared/simple-select";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge, type BadgeVariant} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 import {Card, CardContent} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";
 import {SimpleTooltip} from "@/components/ui/tooltip";
-import {sessionResumeCommand} from "@/lib/agent-sessions";
+import {sessionProjectResumeCommand, sessionResumeCommand, type ResumeShell} from "@/lib/agent-sessions";
 import {transcriptFileName, transcriptMarkdown} from "@/lib/transcript-markdown";
 import {findTranscriptMatches, type TranscriptMatch} from "@/lib/transcript-search";
-import type {Account, AgentMessage, AgentMessageBlock, AgentTranscript} from "@/types";
+import type {Account, AgentMessage, AgentMessageBlock, AgentSession, AgentTranscript} from "@/types";
 
 const ROLE_VARIANTS: Record<string, BadgeVariant> = {
   user: "info",
@@ -308,6 +309,35 @@ function downloadMarkdown(name: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+function ProjectResumeCommand({session}: {session: AgentSession}) {
+  const [shell, setShell] = React.useState<ResumeShell>(
+    /^[a-z]:[\\/]|^\\\\/i.test(session.cwd ?? "") ? "powershell" : "bash",
+  );
+  const command = sessionProjectResumeCommand(session, shell);
+  if (!command) {
+    return null;
+  }
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">{i18next.t("agent:Enter directory and resume")}</span>
+        <SimpleSelect
+          aria-label={i18next.t("agent:Resume command shell")}
+          className="w-40"
+          size="sm"
+          value={shell}
+          onChange={value => setShell(value as ResumeShell)}
+          options={[{label: "Bash / zsh", value: "bash"}, {label: "PowerShell", value: "powershell"}]}
+        />
+      </div>
+      <div className="flex min-w-0 items-center gap-2">
+        <CodeBlock className="min-w-0 flex-1">{command}</CodeBlock>
+        <CopyButton className="shrink-0" size="icon-sm" value={command} label={i18next.t("agent:Copy directory and resume command")} />
+      </div>
+    </div>
+  );
+}
+
 function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey: string}) {
   const [transcript, setTranscript] = React.useState<AgentTranscript | null>(null);
   const [error, setError] = React.useState("");
@@ -415,6 +445,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
             <CodeBlock className="min-w-0 flex-1">{command}</CodeBlock>
             <CopyButton size="icon-sm" value={command} label={i18next.t("agent:Copy resume command")} />
           </div>
+          {session?.cwd ? <ProjectResumeCommand key={session.cwd} session={session} /> : null}
         </section>
       ) : null}
 

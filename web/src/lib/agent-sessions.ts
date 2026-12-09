@@ -32,3 +32,19 @@ export function sessionResumeCommand({agent, resumeId}: AgentSession): string {
     return "";
   }
 }
+
+export type ResumeShell = "bash" | "powershell";
+
+export function sessionProjectResumeCommand(session: AgentSession, shell: ResumeShell): string {
+  const command = sessionResumeCommand(session);
+  const directory = session.cwd;
+  if (!command || !directory || Array.from(directory).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) {
+    return "";
+  }
+
+  if (shell === "powershell") {
+    const quoted = directory.replace(/['\u2018-\u201b]/g, quote => quote + quote);
+    return `Set-Location -LiteralPath '${quoted}' -ErrorAction Stop; if ($?) { ${command} }`;
+  }
+  return `cd -- '${directory.replace(/'/g, "'\\''")}' && ${command}`;
+}
