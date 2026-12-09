@@ -18,6 +18,7 @@
     "Username": "Username"
   },
   "agent": {
+    "Copy Markdown": "Copy Markdown",
     "Import current CLI provider": "Import current CLI provider",
     "Native provider import hint": "Preview the custom endpoint and model used by this installation. Saving copies the API key into Gateway and leaves the CLI configuration in place.",
     "Preview current provider": "Preview current provider",

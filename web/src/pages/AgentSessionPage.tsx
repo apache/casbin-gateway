@@ -345,6 +345,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
   const command = session && !loading && !error ? sessionResumeCommand(session) : "";
 
   const ready = !loading && !error ? transcript : null;
+  const markdown = ready ? transcriptMarkdown(ready) : "";
 
   const downloadTranscript = () => {
     if (ready === null) {
@@ -352,7 +353,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
     }
 
     try {
-      downloadMarkdown(transcriptFileName(ready), transcriptMarkdown(ready));
+      downloadMarkdown(transcriptFileName(ready), markdown);
     } catch (failure) {
       Setting.showMessage("error", `${i18next.t("agent:Failed to download the transcript")}: ${String(failure)}`);
     }
@@ -375,6 +376,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
               <Download />
               {i18next.t("agent:Download Markdown")}
             </Button>
+            <CopyButton value={markdown} label={i18next.t("agent:Copy Markdown")} size="sm" showLabel disabled={ready === null} />
             <Button variant="outline" size="sm" onClick={reload} loading={loading}>
               <RefreshCw />
               {i18next.t("general:Refresh")}

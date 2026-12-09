@@ -58,11 +58,15 @@ export function CopyButton({
   className,
   size = "icon-xs",
   label,
+  disabled = false,
+  showLabel = false,
 }: {
   value?: React.ReactNode;
   className?: string;
-  size?: "icon-xs" | "icon-sm" | "icon";
+  size?: "icon-xs" | "icon-sm" | "icon" | "sm";
   label?: string;
+  disabled?: boolean;
+  showLabel?: boolean;
 }) {
   const [copied, setCopied] = React.useState(false);
   const buttonLabel = label ?? i18next.t("general:Copy");
@@ -97,8 +101,10 @@ export function CopyButton({
         className={className}
         onClick={handleCopy}
         aria-label={buttonLabel}
+        disabled={disabled}
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        {showLabel ? buttonLabel : null}
       </Button>
     </SimpleTooltip>
   );
