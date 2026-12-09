@@ -163,6 +163,15 @@ export default function ProviderListPage({account}: {account: Account}) {
   // refresh started before the filters changed, must not replace it.
   const latestRequest = React.useRef(0);
   const [moving, setMoving] = React.useState(false);
+  const [dragged, setDragged] = React.useState("");
+  const [dropTarget, setDropTarget] = React.useState("");
+  const canReorder = isAdmin && search.trim() === "" && !filtered && !listedFiltered && !moving && !loading && !error;
+  const endDrag = () => { setDragged(""); setDropTarget(""); };
+  React.useEffect(() => {
+    if (!canReorder) {
+      endDrag();
+    }
+  }, [canReorder]);
   const [addOpen, setAddOpen] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
   const [form, setForm] = React.useState<Provider>(() => newProvider(account.name));
@@ -252,6 +261,9 @@ export default function ProviderListPage({account}: {account: Account}) {
   };
 
   const moveProvider = async(provider: Provider, index: number, step: number) => {
+    if (!canReorder || step === 0) {
+      return;
+    }
     const from = (page - 1) * pageSize + index;
     const to = from + step;
     let nextPage = page;
@@ -619,10 +631,35 @@ export default function ProviderListPage({account}: {account: Account}) {
                 onEdit={() => navigate(`/providers/${provider.owner}/${provider.name}`)}
                 onDuplicate={() => duplicateProvider(provider)}
                 hasDraft={draft !== null}
+                reorder={canReorder && data.length > 1 ? {
+                  active: dropTarget === providerIdOf(provider) && dragged !== providerIdOf(provider),
+                  start: event => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("application/x-casbin-provider", providerIdOf(provider));
+                    setDragged(providerIdOf(provider));
+                  },
+                  end: endDrag,
+                  leave: () => setDropTarget(""),
+                  over: event => {
+                    if (dragged && event.dataTransfer.types.includes("application/x-casbin-provider")) {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      setDropTarget(providerIdOf(provider));
+                    }
+                  },
+                  drop: event => {
+                    const from = data.findIndex(item => providerIdOf(item) === dragged);
+                    if (from >= 0 && event.dataTransfer.getData("application/x-casbin-provider") === dragged) {
+                      event.preventDefault();
+                      void moveProvider(data[from], from, index - from);
+                    }
+                    endDrag();
+                  },
+                } : undefined}
                 // Positions in a filtered listing are not catalog positions.
-                order={isAdmin && !filtered && total > 1 ? {
-                  up: (page > 1 || index > 0) && !moving && !loading && !error,
-                  down: (page - 1) * pageSize + index + 1 < total && !moving && !loading && !error,
+                order={isAdmin && !filtered && !listedFiltered && total > 1 ? {
+                  up: (page > 1 || index > 0) && canReorder,
+                  down: (page - 1) * pageSize + index + 1 < total && canReorder,
                   move: step => moveProvider(provider, index, step),
                 } : undefined}
                 onDelete={() => deleteProvider(provider)}

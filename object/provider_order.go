@@ -22,8 +22,8 @@ import (
 
 // MoveProvider takes absolute positions so a repeated request cannot move the card twice.
 func MoveProvider(id string, from, to int) error {
-	if from < 0 || to < 0 || (to != from-1 && to != from+1) {
-		return errors.New("choose an adjacent provider position")
+	if from < 0 || to < 0 {
+		return errors.New("choose a valid provider position")
 	}
 
 	session := ormer.Engine.NewSession()
@@ -43,7 +43,13 @@ func MoveProvider(id string, from, to int) error {
 		return errors.New("the provider list changed; refresh and try again")
 	}
 
-	rows[from], rows[to] = rows[to], rows[from]
+	moved := rows[from]
+	if from < to {
+		copy(rows[from:to], rows[from+1:to+1])
+	} else {
+		copy(rows[to+1:from+1], rows[to:from])
+	}
+	rows[to] = moved
 	for index, row := range rows {
 		rank := len(rows) - index
 		if row.DisplayRank == rank {
