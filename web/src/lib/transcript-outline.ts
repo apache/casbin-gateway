@@ -14,16 +14,26 @@
 
 import type {AgentMessage} from "@/types";
 
+const contextPreambles = [
+  "<environment_context>", "<environment_details>", "<system-reminder>",
+  "Here is a list of plugins", "Caveat:", "This session is being continued",
+];
+
 export function transcriptOutline(messages: AgentMessage[]) {
   return messages.flatMap((message, index) => {
     if (message.role !== "user") {
       return [];
     }
-    const text = message.blocks.filter(block => block.kind === "text").map(block => block.text ?? "").join("\n").replace(/\s+/g, " ").trim();
+    let text = message.blocks.filter(block => block.kind === "text").map(block => block.text ?? "").join("\n").trim();
+    text = text.replace(/^(?:<(environment_context|environment_details|system-reminder)>[\s\S]*?<\/\1>\s*)+/, "").trim();
+    if (contextPreambles.some(prefix => text.startsWith(prefix))) {
+      return [];
+    }
+    text = text.replace(/\s+/g, " ");
     if (!text && !message.blocks.some(block => block.kind === "image")) {
       return [];
     }
-    const preview = text.length > 160 ? text.slice(0, 160) + "…" : text;
-    return [{index, preview}];
+    const preview = text.match(/^.{0,160}/u)?.[0] ?? "";
+    return [{index, preview: preview.length < text.length ? preview + "…" : preview}];
   });
 }

@@ -24,6 +24,7 @@ import type {AgentMessage} from "@/types";
 
 export function TranscriptOutline({messages, onNavigate}: {messages: AgentMessage[]; onNavigate: (index: number) => void}) {
   const [open, setOpen] = React.useState(false);
+  const countId = React.useId();
   const target = React.useRef<number>();
   const questions = React.useMemo(() => transcriptOutline(messages), [messages]);
   const label = i18next.t("agent:Conversation outline");
@@ -36,10 +37,10 @@ export function TranscriptOutline({messages, onNavigate}: {messages: AgentMessag
       setOpen(value);
     }}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={label}>
+        <Button type="button" variant="outline" size="sm" aria-label={label} aria-describedby={countId}>
           <List />
           {label}
-          <Badge variant="muted">{questions.length}</Badge>
+          <Badge id={countId} variant="muted">{questions.length}</Badge>
         </Button>
       </PopoverTrigger>
       <PopoverContent
