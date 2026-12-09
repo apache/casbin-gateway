@@ -102,6 +102,8 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   const [autoRefresh, setAutoRefresh] = React.useState(true);
   const [source, setSource] = React.useState<SourceFilter>("all");
   const [agent, setAgent] = React.useState("");
+  const [archive, setArchive] = React.useState("");
+  const [project, setProject] = React.useState("");
   const isAdmin = Setting.isAdminUser(account);
 
   // The poll below runs every few seconds and must not spin the refresh button
@@ -155,6 +157,8 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   );
 
   const monitored = ordered.filter(session => !session.historical).length;
+  const projects = Array.from(new Set(sessions.map(session => session.cwd).filter((path): path is string => Boolean(path)))).sort();
+  const filtered = source !== "all" || agent !== "" || archive !== "" || project !== "";
   const historical = ordered.length - monitored;
   const records = ordered.reduce((total, session) => total + (session.recordCount || 0), 0);
   const activeToday = ordered.filter(session => Date.now() - new Date(session.lastTime).getTime() < dayMs).length;
@@ -165,9 +169,11 @@ export default function AgentSessionsPage({account}: {account: Account}) {
       ordered.filter(session => {
         const matchesSource =
           source === "all" || (source === "historical" ? Boolean(session.historical) : !session.historical);
-        return matchesSource && (agent === "" || session.agent === agent);
+        return matchesSource && (agent === "" || session.agent === agent) &&
+          (archive === "" || Boolean(session.archived) === (archive === "archived")) &&
+          (project === "" || session.cwd === project);
       }),
-    [agent, ordered, source],
+    [agent, archive, ordered, project, source],
   );
 
   if (!isAdmin) {
@@ -378,6 +384,31 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         />
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <SimpleSelect
+          className="w-48"
+          value={archive}
+          onChange={setArchive}
+          aria-label={i18next.t("agent:Archive status")}
+          options={[
+            {label: i18next.t("agent:All archive statuses"), value: ""},
+            {label: i18next.t("agent:Archived"), value: "archived"},
+            {label: i18next.t("agent:Unarchived"), value: "unarchived"},
+          ]}
+        />
+        <SimpleSelect
+          className="w-full sm:w-80"
+          value={project}
+          onChange={setProject}
+          aria-label={i18next.t("agent:Project directory")}
+          options={[
+            {label: i18next.t("agent:All projects"), value: ""},
+            ...projects.map(path => ({label: path, value: path})),
+          ]}
+        />
+        {filtered ? <Button variant="ghost" onClick={() => { setArchive(""); setProject(""); setAgent(""); setSource("all"); }}>{i18next.t("agent:Clear session filters")}</Button> : null}
+      </div>
+
       <DataTable
         description={
           rows.length === ordered.length
@@ -391,7 +422,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         pageSize={20}
         searchable
         emptyIcon={MessageSquare}
-        emptyText={i18next.t("agent:No agent sessions yet")}
+        emptyText={i18next.t(filtered ? "agent:No sessions match these filters" : "agent:No agent sessions yet")}
       />
     </PageContainer>
   );
