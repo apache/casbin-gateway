@@ -68,7 +68,7 @@ export function InstallSkillDialog({
 }) {
   const [sources, setSources] = React.useState<SkillSource[]>([]);
   const [sourceId, setSourceId] = React.useState("");
-  const [catalog, setCatalog] = React.useState<SkillCatalog | null>(null);
+  const [catalog, setCatalog] = React.useState<{owner: string; value: SkillCatalog} | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -79,6 +79,8 @@ export function InstallSkillDialog({
   const [result, setResult] = React.useState<AgentConfigPlanItem[] | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
+  const sourceRequest = React.useRef(0);
+  const catalogRequest = React.useRef(0);
 
   // A skill is written into one account's home directory, so the agents on
   // offer are the ones reading that same home.
@@ -88,8 +90,12 @@ export function InstallSkillDialog({
 
   const loadSources = React.useCallback(
     (selectId?: string) => {
+      const request = ++sourceRequest.current;
       AgentConfigBackend.getSkillSources(source.owner)
         .then(res => {
+          if (request !== sourceRequest.current) {
+            return;
+          }
           if (res.status !== "ok") {
             setError(res.msg || i18next.t("agentConfig:Failed to read the skill sources"));
             return;
@@ -101,7 +107,11 @@ export function InstallSkillDialog({
             return list.some(item => item.id === wanted) ? wanted : (list[0]?.id ?? "");
           });
         })
-        .catch(err => setError(err.message || String(err)));
+        .catch(err => {
+          if (request === sourceRequest.current) {
+            setError(err.message || String(err));
+          }
+        });
     },
     [source.owner],
   );
@@ -123,33 +133,46 @@ export function InstallSkillDialog({
   // only when a source is actually being looked at.
   const readCatalog = React.useCallback(
     (refresh: boolean) => {
-      if (sourceId === "") {
-        setCatalog(null);
-        return;
+      const request = ++catalogRequest.current;
+      setCatalog(null);
+      setResult(null);
+      setLoading(sourceId !== "");
+      setRefreshing(refresh && sourceId !== "");
+      if (!refresh) {
+        setSelected([]);
       }
-
-      if (refresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
+      if (sourceId === "") {
+        return;
       }
       setError("");
       AgentConfigBackend.getSkillCatalog(source.owner, sourceId, refresh)
         .then(res => {
+          if (request !== catalogRequest.current) {
+            return;
+          }
           if (res.status === "ok") {
-            setCatalog(res.data ?? null);
+            setCatalog(res.data ? {owner: source.owner, value: res.data} : null);
+            const names = new Set(res.data?.skills.map(skill => skill.name));
+            setSelected(previous => previous.filter(name => names.has(name)));
             // Reading the catalog is what fills the store, so the source list
             // only learns its count and its fetch time from this.
-            loadSources(sourceId);
+            loadSources();
           } else {
-            setCatalog(null);
+            setSelected([]);
             setError(res.msg || i18next.t("agentConfig:Failed to read this source"));
           }
         })
-        .catch(err => setError(err.message || String(err)))
+        .catch(err => {
+          if (request === catalogRequest.current) {
+            setSelected([]);
+            setError(err.message || String(err));
+          }
+        })
         .then(() => {
-          setLoading(false);
-          setRefreshing(false);
+          if (request === catalogRequest.current) {
+            setLoading(false);
+            setRefreshing(false);
+          }
         });
     },
     [source.owner, sourceId, loadSources],
@@ -157,14 +180,13 @@ export function InstallSkillDialog({
 
   React.useEffect(() => {
     if (open) {
-      setSelected([]);
-      setResult(null);
       readCatalog(false);
     }
-    // readCatalog is left out on purpose: it changes identity whenever the
-    // source list is reloaded, and re-reading the catalog on that would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sourceId]);
+    return () => {
+      sourceRequest.current += 1;
+      catalogRequest.current += 1;
+    };
+  }, [open, readCatalog]);
 
   // What the target agents already hold, so a skill that is already there says
   // so before it is picked rather than after the install reports a skip.
@@ -177,7 +199,8 @@ export function InstallSkillDialog({
     });
   });
 
-  const skills = (catalog?.skills ?? []).filter(skill => {
+  const ready = catalog?.owner === source.owner && catalog.value.source.id === sourceId && !loading;
+  const skills = (ready ? catalog.value.skills : []).filter(skill => {
     const text = search.trim().toLowerCase();
     return (
       text === "" ||
@@ -198,6 +221,9 @@ export function InstallSkillDialog({
     );
 
   const install = () => {
+    if (!ready || busy || selected.length === 0 || targets.length === 0) {
+      return;
+    }
     setBusy(true);
     setError("");
     AgentConfigBackend.installSkills({
@@ -268,7 +294,7 @@ export function InstallSkillDialog({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={sourceId === "" || loading || refreshing}
+                disabled={busy || sourceId === "" || loading || refreshing}
                 onClick={() => readCatalog(true)}
               >
                 <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
@@ -427,7 +453,7 @@ export function InstallSkillDialog({
           <Button
             onClick={install}
             loading={busy}
-            disabled={busy || selected.length === 0 || targets.length === 0}
+            disabled={!ready || busy || selected.length === 0 || targets.length === 0}
           >
             {mode === "link" ? <Link2 className="size-4" /> : <Download className="size-4" />}
             {selected.length === 0
