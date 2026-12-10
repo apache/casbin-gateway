@@ -112,6 +112,7 @@ export function SearchSelect({
 }) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
+  const trigger = React.useRef<HTMLButtonElement>(null);
   const items = normalizeOptions(options);
   const matched = items.find(option => option.value === (value ?? ""));
   // A custom value has no option to read a label from, so it labels itself.
@@ -125,31 +126,43 @@ export function SearchSelect({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className={cn("w-full justify-between font-normal", !selected && "text-muted-foreground", className)}
-        >
-          <span className="truncate">{selected ? selected.label : (placeholder ?? i18next.t("general:Select"))}</span>
-          <span className="flex items-center gap-1">
-            {allowClear && selected ? (
-              <X
-                className="hover:text-foreground size-3.5 opacity-50"
-                onClick={event => {
-                  event.stopPropagation();
-                  onChange?.("");
-                }}
-              />
-            ) : null}
-            <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
-          </span>
-        </Button>
-      </PopoverTrigger>
+      <div className={cn("relative w-full", className)}>
+        <PopoverTrigger asChild>
+          <Button
+            ref={trigger}
+            id={id}
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            disabled={disabled}
+            className={cn("w-full justify-between font-normal", !selected && "text-muted-foreground")}
+          >
+            <span className="truncate">{selected ? selected.label : (placeholder ?? i18next.t("general:Select"))}</span>
+            <span className={cn("flex items-center gap-1", allowClear && selected && "pl-5")}>
+              <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+            </span>
+          </Button>
+        </PopoverTrigger>
+        {allowClear && selected ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="absolute top-1/2 right-7 size-6 -translate-y-1/2"
+            aria-label={i18next.t("general:Clear")}
+            disabled={disabled}
+            onClick={() => {
+              onChange?.("");
+              setSearch("");
+              setOpen(false);
+              trigger.current?.focus();
+            }}
+          >
+            <X className="size-3.5" />
+          </Button>
+        ) : null}
+      </div>
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
         <Command>
           <CommandInput
