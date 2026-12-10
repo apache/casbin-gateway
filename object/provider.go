@@ -1020,7 +1020,17 @@ func testProviderCompletion(provider *Provider, model string) (bool, int, string
 		"messages":   []any{map[string]any{"role": "user", "content": probeStreamPrompt}},
 	}
 
-	answer, err := sendProbe(provider, body, false)
+	var answer *probeAnswer
+	var err error
+	if ProviderProtocol(provider) == ProtocolResponses {
+		answer, err = postProbeTo(provider, map[string]any{
+			"model":             model,
+			"input":             probeStreamPrompt,
+			"max_output_tokens": testCompletionMaxTokens,
+		}, false, ProtocolResponses, "/responses")
+	} else {
+		answer, err = sendProbe(provider, body, false)
+	}
 	if err != nil {
 		var urlErr *url.Error
 		if errors.As(err, &urlErr) {
