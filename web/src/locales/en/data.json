@@ -1114,6 +1114,7 @@
     "Cannot connect to the server, please check that the backend is running": "Cannot connect to the server, please check that the backend is running",
     "Casbin Gateway installs updates from the nightly build of master": "Casbin Gateway installs updates from the nightly build of master",
     "Check for updates": "Check for updates",
+    "Clear": "Clear",
     "Client ip": "Client ip",
     "Close": "Close",
     "Copied": "Copied",

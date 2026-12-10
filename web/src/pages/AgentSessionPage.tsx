@@ -14,7 +14,7 @@
 
 import * as React from "react";
 import {useTranslation} from "react-i18next";
-import {Link, useParams, useSearchParams} from "react-router-dom";
+import {Link, useLocation, useParams, useSearchParams} from "react-router-dom";
 import {ArrowLeft, Bot, ChevronDown, ChevronUp, Copy, Download, Image as ImageIcon, ListOrdered, RefreshCw, Search, Wrench, X} from "lucide-react";
 import i18next from "i18next";
 
@@ -389,6 +389,8 @@ function downloadMarkdown(name: string, text: string) {
 }
 
 function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey: string}) {
+  const location = useLocation();
+  const sessionsSearch = typeof location.state?.sessionsSearch === "string" ? location.state.sessionsSearch : "";
   const [transcript, setTranscript] = React.useState<AgentTranscript | null>(null);
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
@@ -461,7 +463,7 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
-              <Link to="/agent-sessions">
+              <Link to={{pathname: "/agent-sessions", search: sessionsSearch}}>
                 <ArrowLeft />
                 {i18next.t("agent:Agent Sessions")}
               </Link>

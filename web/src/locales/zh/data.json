@@ -1300,6 +1300,7 @@
     "Cannot connect to the server, please check that the backend is running": "无法连接到服务器，请检查后端是否已启动",
     "Casbin Gateway installs updates from the nightly build of master": "Casbin Gateway从master的nightly构建升级",
     "Check for updates": "检查更新",
+    "Clear": "清空",
     "Client ip": "客户端IP",
     "Close": "关闭",
     "Copied": "已复制",

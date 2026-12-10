@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import * as React from "react";
-import {Link} from "react-router-dom";
+import {Link, useSearchParams} from "react-router-dom";
 import {Activity, Bot, FileText, Folder, Logs, MessageSquare, Radio, RefreshCw} from "lucide-react";
 import i18next from "i18next";
 
@@ -35,8 +35,6 @@ import {Switch} from "@/components/ui/switch";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {sessionResumeCommand} from "@/lib/agent-sessions";
 import type {Account, AgentSession} from "@/types";
-
-type SourceFilter = "all" | "monitored" | "historical";
 
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -100,11 +98,24 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [autoRefresh, setAutoRefresh] = React.useState(true);
-  const [source, setSource] = React.useState<SourceFilter>("all");
-  const [agent, setAgent] = React.useState("");
-  const [archive, setArchive] = React.useState("");
-  const [project, setProject] = React.useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const source = (["all", "monitored", "historical"] as const).find(value => value === searchParams.get("source")) ?? "all";
+  const agent = searchParams.get("agent") || "";
+  const archive = ["archived", "active"].find(value => value === searchParams.get("archive")) ?? "";
+  const project = searchParams.get("project") || "";
   const isAdmin = Setting.isAdminUser(account);
+
+  const setFilter = (key: string, value: string) => {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (value === "" || (key === "source" && value === "all")) {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
+      return next;
+    });
+  };
 
   // The poll below runs every few seconds and must not spin the refresh button
   // or blank the rows the operator is reading.
@@ -203,6 +214,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
             <div className="flex min-w-0 items-center gap-1">
               {/* Monitored sessions still open their Activity records. */}
               <Link
+                state={{sessionsSearch: searchParams.toString()}}
                 to={
                   session.historical
                     ? transcriptUrl
@@ -215,7 +227,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
               {session.archived && (session.historical ? (
                 <Badge variant="muted">{i18next.t("agent:Archived")}</Badge>
               ) : (
-                <Link to={transcriptUrl} className="shrink-0 text-xs underline">
+                <Link to={transcriptUrl} state={{sessionsSearch: searchParams.toString()}} className="shrink-0 text-xs underline">
                   {i18next.t("agent:Archived transcript")}
                 </Link>
               ))}
@@ -360,7 +372,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={source} onValueChange={value => setSource(value as SourceFilter)}>
+        <Tabs value={source} onValueChange={value => setFilter("source", value)}>
           <TabsList>
             <TabsTrigger value="all">
               {i18next.t("agent:Any source")}
@@ -381,7 +393,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
           <SearchSelect
             className="w-full sm:w-[280px]"
             value={project}
-            onChange={setProject}
+            onChange={value => setFilter("project", value)}
             placeholder={i18next.t("agent:All projects")}
             searchPlaceholder={i18next.t("agent:Project directory")}
             allowClear
@@ -390,7 +402,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
           <SimpleSelect
             className="w-[160px]"
             value={archive}
-            onChange={setArchive}
+            onChange={value => setFilter("archive", value)}
             aria-label={i18next.t("agent:Archived")}
             options={[
               {label: i18next.t("agent:Archived or not"), value: ""},
@@ -401,11 +413,11 @@ export default function AgentSessionsPage({account}: {account: Account}) {
           <SimpleSelect
             className="w-[200px]"
             value={agent}
-            onChange={setAgent}
+            onChange={value => setFilter("agent", value)}
             aria-label={i18next.t("agent:Agent")}
             options={[
               {label: i18next.t("agent:All agents"), value: ""},
-              ...agentOptions.map(name => agentOption(name)),
+              ...(agent && !agentOptions.includes(agent) ? [...agentOptions, agent] : agentOptions).map(name => agentOption(name)),
             ]}
           />
         </div>
