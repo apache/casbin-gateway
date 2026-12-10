@@ -1027,6 +1027,7 @@ func testProviderCompletion(provider *Provider, model string) (bool, int, string
 			"model":             model,
 			"input":             probeStreamPrompt,
 			"max_output_tokens": testCompletionMaxTokens,
+			"store":             false,
 		}, false, ProtocolResponses, "/responses")
 	} else {
 		answer, err = sendProbe(provider, body, false)
@@ -1046,6 +1047,19 @@ func testProviderCompletion(provider *Provider, model string) (bool, int, string
 	}
 	if !answer.ok() {
 		return false, answer.status, model + " was refused" + probeDetail(answer.body)
+	}
+	if ProviderProtocol(provider) == ProtocolResponses {
+		var parsed struct {
+			Model  string            `json:"model"`
+			Status string            `json:"status"`
+			Output []json.RawMessage `json:"output"`
+		}
+		if err := json.Unmarshal(answer.body, &parsed); err != nil || parsed.Output == nil ||
+			(parsed.Status != "completed" && parsed.Status != "incomplete") ||
+			(parsed.Model == "" && len(parsed.Output) == 0) {
+			return false, answer.status, model + " did not answer with a response" + probeDetail(answer.body)
+		}
+		return true, answer.status, model + " accepted the request"
 	}
 
 	parsed := probeBody{}
