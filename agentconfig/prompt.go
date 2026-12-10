@@ -15,10 +15,18 @@
 package agentconfig
 
 import (
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+)
+
+var (
+	promptLock       sync.Mutex
+	ErrPromptChanged = errors.New("these instructions changed on disk; review the latest file before saving")
 )
 
 const (
@@ -65,21 +73,39 @@ func readPrompt(agentId string, owner string, path string) *Item {
 }
 
 func promptDetail(item *Item) (*Detail, error) {
-	if item.Missing {
-		return &Detail{Item: item, Content: ""}, nil
-	}
-
 	raw, err := readPromptContent(item.Path)
+	if os.IsNotExist(err) {
+		return &Detail{Item: item, Content: "", Revision: "missing"}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	return &Detail{Item: item, Content: string(raw)}, nil
+	return &Detail{Item: item, Content: string(raw), Revision: promptRevision(raw)}, nil
+}
+
+func promptRevision(raw []byte) string {
+	return fmt.Sprintf("%x", sha256.Sum256(raw))
 }
 
 // SavePrompt replaces one agent's instruction file, creating it when it is not
 // there yet. There is one such file per agent, so it is named by the agent
 // rather than by itself.
 func SavePrompt(agentId string, owner string, content string) (*Item, error) {
+	return savePrompt(agentId, owner, content, "")
+}
+
+// SavePromptIfUnchanged only replaces the version the editor actually loaded.
+func SavePromptIfUnchanged(agentId string, owner string, content string, revision string) (*Item, error) {
+	if revision == "" {
+		return nil, errors.New("the loaded instructions have no revision; read the file again")
+	}
+	return savePrompt(agentId, owner, content, revision)
+}
+
+func savePrompt(agentId string, owner string, content string, revision string) (*Item, error) {
+	promptLock.Lock()
+	defer promptLock.Unlock()
+
 	found, home, err := resolve(agentId, owner, KindPrompt)
 	if err != nil {
 		return nil, err
@@ -89,9 +115,18 @@ func SavePrompt(agentId string, owner string, content string) (*Item, error) {
 	}
 
 	path := found.prompt.path(home)
-	_, mode, err := readFile(path)
+	raw, mode, err := readFile(path)
 	if err != nil {
 		return nil, err
+	}
+	if revision != "" {
+		current := "missing"
+		if raw != nil {
+			current = promptRevision(raw)
+		}
+		if revision != current {
+			return nil, ErrPromptChanged
+		}
 	}
 	if err := writeFile(path, []byte(content), mode); err != nil {
 		return nil, err

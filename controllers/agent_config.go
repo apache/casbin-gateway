@@ -16,6 +16,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"errors"
 	"sort"
 
 	"github.com/apache/casbin-gateway/agent"
@@ -131,17 +132,28 @@ func (c *ApiController) SaveAgentConfigPrompt() {
 	}
 
 	var form struct {
-		AgentId string `json:"agentId"`
-		Owner   string `json:"owner"`
-		Content string `json:"content"`
+		AgentId  string  `json:"agentId"`
+		Owner    string  `json:"owner"`
+		Content  string  `json:"content"`
+		Revision *string `json:"revision"`
 	}
 	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &form); err != nil {
 		c.ResponseError(err.Error())
 		return
 	}
 
-	item, err := agentconfig.SavePrompt(form.AgentId, form.Owner, form.Content)
+	var item *agentconfig.Item
+	var err error
+	if form.Revision != nil {
+		item, err = agentconfig.SavePromptIfUnchanged(form.AgentId, form.Owner, form.Content, *form.Revision)
+	} else {
+		item, err = agentconfig.SavePrompt(form.AgentId, form.Owner, form.Content)
+	}
 	if err != nil {
+		if errors.Is(err, agentconfig.ErrPromptChanged) {
+			c.ResponseError(err.Error(), nil, "prompt_changed")
+			return
+		}
 		c.ResponseError(err.Error())
 		return
 	}

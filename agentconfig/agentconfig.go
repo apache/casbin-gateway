@@ -139,6 +139,8 @@ type Detail struct {
 	// Content is the SKILL.md of a skill, the JSON of one MCP server entry, or
 	// the instruction file itself.
 	Content string `json:"content"`
+	// Revision is the prompt content the editor may replace, including absence.
+	Revision string `json:"revision,omitempty"`
 	// Files lists the other files a skill directory carries.
 	Files []string `json:"files,omitempty"`
 }

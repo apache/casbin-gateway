@@ -56,11 +56,12 @@ export function addAgentConfigMcp(body: McpRequest) {
 }
 
 /** Replaces the instructions one agent reads before every session. */
-export function saveAgentConfigPrompt(agentId: string, owner: string, content: string) {
-  return request<AgentConfigItem>("/api/save-agent-config-prompt", "POST", {
+export function saveAgentConfigPrompt(agentId: string, owner: string, content: string, revision?: string) {
+  return request<AgentConfigItem, "prompt_changed">("/api/save-agent-config-prompt", "POST", {
     agentId: agentId,
     owner: owner,
     content: content,
+    revision: revision,
   });
 }
 
