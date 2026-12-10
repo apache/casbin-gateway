@@ -33,8 +33,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {SimpleTooltip} from "@/components/ui/tooltip";
-import {agentSpeaks} from "@/lib/agents";
-import {providerIdOf, providerProtocol, servesAnyModel, usesClientAuth, usesSubscription} from "@/lib/providers";
+import {agentCanUse} from "@/lib/agents";
+import {providerIdOf, providerProtocol, providerWireApi, servesAnyModel, usesClientAuth, usesSubscription} from "@/lib/providers";
 import {cn} from "@/lib/utils";
 import type {Agent, Provider, ProviderHealth, ProviderQuota} from "@/types";
 
@@ -125,7 +125,7 @@ export function ProviderGridCard({
     </Button>
   );
   const id = providerIdOf(provider);
-  const protocol = providerProtocol(provider.type);
+  const protocol = providerProtocol(providerWireApi(provider));
   const checkAddress = async() => {
     setChecking(true);
     try {
@@ -155,7 +155,7 @@ export function ProviderGridCard({
   // An agent bound directly to a provider reads its answers itself, so only one
   // serving the API that agent speaks is offered; through the gateway they all
   // are, since the proxy translates.
-  const others = installations.filter(agent => agent.provider !== id && agentSpeaks(agent, protocol));
+  const others = installations.filter(agent => agent.provider !== id && agentCanUse(agent, provider));
   const deleteImpact = agents === undefined ? undefined : agents === null ? i18next.t("provider:Agent usage unavailable") : (
     [
       primaryNames ? i18next.t("provider:Delete primary impact").replace("{agents}", primaryNames) : "",

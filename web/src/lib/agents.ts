@@ -18,7 +18,7 @@ import i18next from "i18next";
 import * as AgentBackend from "@/backend/AgentBackend";
 import * as Setting from "@/Setting";
 import type {BadgeVariant} from "@/components/ui/badge";
-import {providerProtocol, servesResponsesApi} from "@/lib/providers";
+import {providerProtocol, providerWireApi, servesResponsesApi} from "@/lib/providers";
 import type {
   AccountUsageResult,
   Agent,
@@ -159,6 +159,14 @@ export function agentGatewayOnlyKey(agent: Agent, bound: Provider | undefined) {
   if (agentNeedsResponsesApi(agent.agentId) && !servesResponsesApi(bound)) {
     return "agent:Gateway only hint";
   }
+  if (bound) {
+    const spoken = agentProtocol(agent);
+    const wire = providerWireApi(bound);
+    if (spoken && (spoken !== providerProtocol(wire) ||
+      (spoken === "openai" && !agentNeedsResponsesApi(agent.agentId) && wire === "responses" && bound.type !== "openai"))) {
+      return "agent:Provider protocol gateway only hint";
+    }
+  }
   return "";
 }
 
@@ -233,10 +241,7 @@ export function agentCanUse(agent: Agent, provider: Provider) {
   if ((agent.mode || gatewayMode) !== directMode) {
     return true;
   }
-  if (agentNeedsResponsesApi(agent.agentId) && !servesResponsesApi(provider)) {
-    return false;
-  }
-  return agentSpeaks(agent, providerProtocol(provider.type));
+  return agentGatewayOnlyKey(agent, provider) === "";
 }
 
 /**

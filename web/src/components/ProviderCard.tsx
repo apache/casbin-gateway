@@ -49,6 +49,7 @@ import {Switch} from "@/components/ui/switch";
 import {
   agentBuiltin,
   agentGatewayOnlyKey,
+  agentCanUse,
   agentProxyBaseUrl,
   agentSetupNoteKey,
   builtinProvider,
@@ -58,7 +59,6 @@ import {
 import {
   providerIdOf,
   providerProtocol,
-  providerWireApi,
   shellForPath,
   usesClientAuth,
 } from "@/lib/providers";
@@ -206,10 +206,9 @@ export function ProviderCard({
   // two have to speak the same one. A backend that does not report the format
   // yet filters nothing out.
   const protocol = providerConfig.protocol ?? "";
-  const speaksAgentApi = (provider: Provider, selectedMode = mode) => {
-    const api = providerWireApi(provider);
-    return selectedMode !== directMode || protocol === "" || (api === "responses" ? "openai" : api) === protocol;
-  };
+  const speaksAgentApi = (provider: Provider, selectedMode = mode) =>
+    agentCanUse({...agent, mode: selectedMode}, provider);
+
   // A provider bound before the mode was switched stays in the list, so the
   // select shows what the agent is on rather than an empty box.
   const options = missing

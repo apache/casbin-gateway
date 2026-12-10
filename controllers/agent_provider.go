@@ -126,14 +126,7 @@ func checkAgentProtocol(agentId string, mode string, providerId string) error {
 	if provider.Status != "enabled" {
 		return fmt.Errorf("the direct provider is disabled: %s", providerId)
 	}
-	if spoken := object.ProviderApiFamily(provider); spoken != spokenByAgent {
-		return fmt.Errorf("%s speaks the %s API, but provider %s speaks %s: bind a provider that speaks %s, or route this agent through the gateway",
-			agentId, spokenByAgent, providerId, spoken, spokenByAgent)
-	}
-	if (agentId == "codex" || agentId == "codex-cli") && !object.ServesResponsesApi(provider) {
-		return fmt.Errorf("provider %s does not serve the OpenAI Responses API required by %s in direct mode. Switch the agent to gateway mode to use this provider", providerId, agentId)
-	}
-	return nil
+	return service.CheckAgentProviderProtocol(agentId, provider)
 }
 
 // reapplyAgentProvider writes the bound provider into the configuration of every

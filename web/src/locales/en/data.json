@@ -203,6 +203,7 @@
     "From the transcript": "From the transcript",
     "Gateway": "Gateway",
     "Gateway mode hint": "The agent is pointed at the local proxy, so switching to another provider takes effect on the next request without restarting the agent.",
+    "Provider protocol gateway only hint": "This provider does not serve the API this agent needs in direct mode. Route through Gateway to translate the requests.",
     "Gateway only hint": "Codex speaks only the OpenAI Responses API. Gateway serves it by translating to the chat completions this provider answers, so Codex cannot be pointed at it directly.",
     "Gemini CLI config hint": "The Gemini CLI reads no base URL from a settings file: the endpoint is GOOGLE_GEMINI_BASE_URL in ~/.gemini/.env, with GEMINI_API_KEY beside it and \"security.auth.selectedType\": \"gemini-api-key\" in ~/.gemini/settings.json. A project of its own .env is read first, and that one wins.",
     "Grok Build config hint": "Grok Build keeps the endpoint in ~/.grok/config.toml: one [model.\"casbin-gateway/*\"] table per model, each with its own base_url, api_key and api_backend \"chat_completions\", and [models] default and session_summary naming the one it starts on. Grok's own models keep going to xAI on its sign-in. GROK_DEFAULT_MODEL beats that default, and GROK_HOME moves the whole directory.",

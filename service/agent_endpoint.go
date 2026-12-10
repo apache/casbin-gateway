@@ -62,6 +62,9 @@ func AgentEndpoint(agentId string) (agentprovider.Endpoint, error) {
 	}
 
 	if endpoint.Mode == object.ModeDirect {
+		if err := CheckAgentProviderProtocol(agentId, provider); err != nil {
+			return endpoint, err
+		}
 		endpoint.BaseUrl = provider.BaseUrl
 		endpoint.ApiKey = provider.ApiKey
 		endpoint.AnthropicAuthHeader = provider.AnthropicAuthHeader
@@ -127,4 +130,24 @@ func agentSessionEnv(session agentsession.Session) []string {
 		env = append(env, key+"="+value)
 	}
 	return env
+}
+
+// CheckAgentProviderProtocol checks a direct binding before routing or files change.
+func CheckAgentProviderProtocol(agentId string, provider *object.Provider) error {
+	spoken := agentprovider.ProtocolOf(agentId)
+	if spoken == "" {
+		return nil
+	}
+	family := object.ProviderApiFamily(provider)
+	if family != spoken {
+		return fmt.Errorf("%s speaks the %s API, but provider %s speaks %s: route this agent through the gateway", agentId, spoken, provider.GetId(), family)
+	}
+	if agentId == "codex" || agentId == "codex-cli" {
+		if !object.ServesResponsesApi(provider) {
+			return fmt.Errorf("provider %s does not serve the OpenAI Responses API required by %s in direct mode. Switch the agent to gateway mode to use this provider", provider.GetId(), agentId)
+		}
+	} else if spoken == object.ProtocolOpenAi && object.ProviderProtocol(provider) == object.ProtocolResponses && provider.Type != "openai" {
+		return fmt.Errorf("provider %s serves the Responses API, but %s requires Chat Completions in direct mode. Switch the agent to gateway mode to use this provider", provider.GetId(), agentId)
+	}
+	return nil
 }
