@@ -26,8 +26,7 @@ import (
 // second one nobody would be given.
 const ImportLinkScheme = "ccswitch"
 
-// providerLinkApps are the values CC Switch accepts in "app". Only the wire
-// format matters here, and only Claude speaks Anthropic's.
+// providerLinkApps supplies the default type when a link names no API format.
 var providerLinkApps = map[string]string{
 	"claude":    "anthropic",
 	"codex":     "openai",
@@ -54,7 +53,7 @@ func ParseProviderLink(owner string, raw string) (*Provider, error) {
 // providerFromLink fills in what the link says and leaves the rest to the form.
 func providerFromLink(owner string, query url.Values) (*Provider, error) {
 	app := query.Get("app")
-	protocol, known := providerLinkApps[app]
+	providerType, known := providerLinkApps[app]
 	if !known {
 		return nil, fmt.Errorf("unknown app in the link: %q", app)
 	}
@@ -63,11 +62,22 @@ func providerFromLink(owner string, query url.Values) (*Provider, error) {
 	if name == "" {
 		return nil, fmt.Errorf("the link does not say what to call this provider")
 	}
+	switch format := strings.TrimSpace(query.Get("apiFormat")); format {
+	case "":
+	case "anthropic":
+		providerType = ProtocolAnthropic
+	case "openai_chat":
+		providerType = ProtocolOpenAi
+	case "openai_responses":
+		providerType = ProviderTypeOpenAiResponses
+	default:
+		return nil, fmt.Errorf("unsupported provider API format in the link: %q", format)
+	}
 
 	provider := &Provider{
 		Owner:       owner,
 		DisplayName: name,
-		Type:        protocol,
+		Type:        providerType,
 		Status:      "enabled",
 		AuthMode:    ProviderAuthProvider,
 		BaseUrl:     firstEndpoint(query.Get("endpoint")),
