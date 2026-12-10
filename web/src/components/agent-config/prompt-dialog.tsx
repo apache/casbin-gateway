@@ -19,7 +19,7 @@ import * as AgentConfigBackend from "@/backend/AgentConfigBackend";
 import * as Setting from "@/Setting";
 import {Loading} from "@/components/shared/loading";
 import {Markdown} from "@/components/shared/markdown";
-import {CodeText} from "@/components/shared/misc";
+import {CodeBlock, CodeText} from "@/components/shared/misc";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
@@ -36,7 +36,7 @@ import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Textarea} from "@/components/ui/textarea";
 import {formatBytes, formatModified} from "@/lib/agent-configs";
 import {cn} from "@/lib/utils";
-import type {AgentConfigItem} from "@/types";
+import type {AgentConfigDetail, AgentConfigItem} from "@/types";
 
 /** The instruction file on screen, and the agent it belongs to. */
 export interface PromptTarget {
@@ -66,7 +66,7 @@ export function PromptDialog({
   onSaved: () => void;
 }) {
   const [content, setContent] = React.useState("");
-  const [loaded, setLoaded] = React.useState("");
+  const [loaded, setLoaded] = React.useState<AgentConfigDetail | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [pane, setPane] = React.useState<Pane>("edit");
@@ -74,9 +74,14 @@ export function PromptDialog({
   const [discardOpen, setDiscardOpen] = React.useState(false);
   const [read, setRead] = React.useState(false);
   const [retry, setRetry] = React.useState(0);
+  const [conflict, setConflict] = React.useState(false);
+  const [diskContent, setDiskContent] = React.useState<string | null>(null);
+  const reviewItem = React.useRef<AgentConfigItem>();
 
   const item = target?.item;
-  const dirty = Boolean(item) && content !== loaded;
+  const file = loaded?.item ?? item;
+  const revision = loaded?.revision ?? "";
+  const dirty = Boolean(item) && content !== (loaded?.content ?? "");
 
   React.useEffect(() => {
     if (!dirty) {
@@ -103,15 +108,22 @@ export function PromptDialog({
 
   React.useEffect(() => {
     if (!item) {
+      reviewItem.current = undefined;
       return;
     }
 
     let current = true;
-    setContent("");
+    const reviewing = reviewItem.current === item;
+    if (!reviewing) {
+      reviewItem.current = undefined;
+      setContent("");
+      setLoaded(null);
+      setPane("edit");
+    }
     setRead(false);
     setDiscardOpen(false);
-    setLoaded("");
-    setPane("edit");
+    setConflict(false);
+    setDiskContent(null);
     setError("");
     setLoading(true);
     AgentConfigBackend.getAgentConfigItem(item.agentId, item.owner, item.kind, item.name)
@@ -119,10 +131,16 @@ export function PromptDialog({
         if (!current) {
           return;
         }
-        if (res.status === "ok") {
+        if (res.status === "ok" && res.data?.revision) {
           setRead(true);
-          setContent(res.data?.content ?? "");
-          setLoaded(res.data?.content ?? "");
+          setLoaded(res.data);
+          if (reviewing) {
+            setDiskContent(res.data.content);
+            setPane("preview");
+          } else {
+            setContent(res.data.content);
+          }
+          reviewItem.current = undefined;
         } else {
           setError(res.msg || i18next.t("agentConfig:Failed to read this item"));
         }
@@ -136,16 +154,18 @@ export function PromptDialog({
   }, [item, retry]);
 
   const save = () => {
-    if (!item || !read || saving) {
+    if (!item || !read || saving || conflict) {
       return;
     }
 
     setSaving(true);
     setError("");
-    AgentConfigBackend.saveAgentConfigPrompt(item.agentId, item.owner, content)
+    AgentConfigBackend.saveAgentConfigPrompt(item.agentId, item.owner, content, revision)
       .then(res => {
         if (res.status !== "ok") {
-          setError(res.msg || i18next.t("agentConfig:Failed to save these instructions"));
+          const changed = res.data2 === "prompt_changed";
+          setConflict(changed);
+          setError(changed ? i18next.t("agentConfig:Instructions changed on disk") : res.msg || i18next.t("agentConfig:Failed to save these instructions"));
           return;
         }
         Setting.showMessage("success", i18next.t("agentConfig:Instructions saved"));
@@ -167,17 +187,17 @@ export function PromptDialog({
           <DialogDescription>{i18next.t("agentConfig:Prompt editor hint")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="text-muted-foreground">{i18next.t("general:Path")}</span>
-              <CodeText copyable>{item?.path}</CodeText>
-              {item?.missing ? (
+              <CodeText copyable>{file?.path}</CodeText>
+              {file?.missing ? (
                 <Badge variant="muted">{i18next.t("agentConfig:Not written yet")}</Badge>
               ) : (
                 <span className="text-muted-foreground">
-                  {formatBytes(item?.bytes)}
-                  {formatModified(item?.modified) ? ` · ${formatModified(item?.modified)}` : ""}
+                  {formatBytes(file?.bytes)}
+                  {formatModified(file?.modified) ? ` · ${formatModified(file?.modified)}` : ""}
                 </span>
               )}
             </span>
@@ -187,34 +207,55 @@ export function PromptDialog({
             <Tabs value={pane} onValueChange={value => setPane(value as Pane)} className="md:hidden">
               <TabsList>
                 <TabsTrigger value="edit">{i18next.t("general:Edit")}</TabsTrigger>
-                <TabsTrigger value="preview">{i18next.t("agentConfig:Preview")}</TabsTrigger>
+                <TabsTrigger value="preview">{i18next.t(diskContent === null ? "agentConfig:Preview" : "agentConfig:Latest file on disk")}</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
 
-          {error ? <MessageAlert description={error} action={!read && !loading ? <Button variant="outline" onClick={() => setRetry(value => value + 1)}>{i18next.t("general:Retry")}</Button> : undefined} /> : null}
+          {error ? (
+            <MessageAlert
+              description={error}
+              action={!loading && (conflict || !read) ? (
+                <Button variant="outline" onClick={() => {
+                  if (conflict) reviewItem.current = item;
+                  setRetry(value => value + 1);
+                }}>
+                  {i18next.t(conflict || reviewItem.current === item ? "agentConfig:Review latest file" : "general:Retry")}
+                </Button>
+              ) : undefined}
+            />
+          ) : null}
           {loading ? (
             <Loading />
           ) : (
-            <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-2">
+            <div className="grid h-[45vh] min-h-32 flex-1 gap-3 md:grid-cols-2">
               <Textarea
-                disabled={!read || saving}
+                disabled={(!read && reviewItem.current !== item) || saving}
                 value={content}
                 onChange={event => setContent(event.target.value)}
                 spellCheck={false}
                 className={cn(
-                  "scrollbar-thin h-full min-h-[45vh] resize-none font-mono text-xs",
+                  "scrollbar-thin h-full min-h-0 resize-none font-mono text-xs",
                   pane === "preview" && "hidden md:block",
                 )}
                 placeholder={i18next.t("agentConfig:Prompt placeholder")}
               />
               <div
                 className={cn(
-                  "scrollbar-thin bg-muted/20 h-full min-h-[45vh] overflow-y-auto rounded-md border p-3",
+                  "scrollbar-thin bg-muted/20 h-full min-h-0 overflow-y-auto rounded-md border p-3",
                   pane === "edit" && "hidden md:block",
                 )}
               >
-                {content.trim() === "" ? (
+                {diskContent !== null ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{i18next.t("agentConfig:Latest file on disk")}</span>
+                      <Button variant="ghost" size="sm" onClick={() => setDiskContent(null)}>{i18next.t("agentConfig:Preview")}</Button>
+                    </div>
+                    <p className="text-muted-foreground text-xs">{i18next.t("agentConfig:Compare instructions hint")}</p>
+                    <CodeBlock copyable>{diskContent}</CodeBlock>
+                  </div>
+                ) : content.trim() === "" ? (
                   <p className="text-muted-foreground text-sm">
                     {i18next.t("agentConfig:Nothing to preview yet")}
                   </p>
@@ -230,7 +271,7 @@ export function PromptDialog({
           <Button variant="outline" disabled={saving} onClick={() => requestOpenChange(false)}>
             {i18next.t("general:Cancel")}
           </Button>
-          <Button onClick={save} disabled={!read || loading || saving || content === loaded}>
+          <Button onClick={save} disabled={!read || loading || saving || conflict || content === loaded?.content}>
             {i18next.t("general:Save")}
           </Button>
         </DialogFooter>

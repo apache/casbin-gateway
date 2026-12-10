@@ -1544,6 +1544,7 @@ export interface AgentConfigInventory {
 export interface AgentConfigDetail {
   item: AgentConfigItem;
   content: string;
+  revision?: string;
   files?: string[];
 }
 
