@@ -67,7 +67,10 @@ func providerFromLink(owner string, query url.Values) (*Provider, error) {
 	case "anthropic":
 		providerType = ProtocolAnthropic
 	case "openai_chat":
-		providerType = ProtocolOpenAi
+		providerType = "custom"
+		if ccSwitchIsOpenAi(firstEndpoint(query.Get("endpoint"))) {
+			providerType = ProtocolOpenAi
+		}
 	case "openai_responses":
 		providerType = ProviderTypeOpenAiResponses
 	default:
