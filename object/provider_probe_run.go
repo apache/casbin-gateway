@@ -179,7 +179,10 @@ func postProbe(provider *Provider, body map[string]any, stream bool) (*probeAnsw
 	if upstream == ProtocolAnthropic {
 		endpoint = "/v1/messages"
 	}
+	return postProbeTo(provider, body, stream, upstream, endpoint)
+}
 
+func postProbeTo(provider *Provider, body map[string]any, stream bool, upstream string, endpoint string) (*probeAnswer, error) {
 	target, err := BuildProviderUrl(provider.BaseUrl, upstream, endpoint)
 	if err != nil {
 		return nil, err
