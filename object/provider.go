@@ -661,6 +661,11 @@ func AppendQuery(rawUrl string, rawQuery string) string {
 // SetProviderAuth puts the provider's credentials on an upstream request, in the
 // header the provider's protocol authenticates with.
 func SetProviderAuth(header http.Header, provider *Provider) {
+	if provider != nil {
+		if parsed, err := url.Parse(strings.TrimSpace(provider.BaseUrl)); err == nil && strings.EqualFold(parsed.Hostname(), "api.perplexity.ai") && header.Get("X-Pplx-Integration") == "" {
+			header.Set("X-Pplx-Integration", "casbin-gateway")
+		}
+	}
 	// The caller's own credentials are already on the request, and the proxy
 	// copies them across itself.
 	if UsesClientAuth(provider) {
