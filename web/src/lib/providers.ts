@@ -548,6 +548,14 @@ export const providerPresets: ProviderPreset[] = [
     website: "https://dash.302.ai",
   },
   {
+    label: "QuickSilver Pro",
+    type: "custom",
+    baseUrl: "https://api.quicksilverpro.io/v1",
+    models: [],
+    category: "aggregator",
+    website: "https://quicksilverpro.io/dashboard",
+  },
+  {
     label: "Vercel AI Gateway",
     type: "custom",
     baseUrl: "https://ai-gateway.vercel.sh/v1",
