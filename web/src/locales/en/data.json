@@ -1397,6 +1397,9 @@
     "{count} requests": "{count} requests"
   },
   "provider": {
+    "Claude Code model bindings": "Claude Code model bindings",
+    "Claude Code model bindings hint": "Choose model IDs from this provider’s list. Reapply the provider in Claude Code’s agent settings to update the local model bindings.",
+    "Use Claude Code settings": "Use Claude Code settings",
     "Check address": "Check address",
     "Check address hint": "Check whether the base URL answers. The API key is not sent, so neither the key nor the models are checked.",
     "Address check failed": "Address check failed",

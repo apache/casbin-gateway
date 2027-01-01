@@ -21,6 +21,7 @@ import * as ProviderBackend from "@/backend/ProviderBackend";
 import * as Setting from "@/Setting";
 import {ProviderIcon, ProviderIconField} from "@/components/ProviderIcon";
 import {ProviderLoginField} from "@/components/ProviderLoginField";
+import {ClaudeModelsField} from "@/components/ClaudeModelsField";
 import {ProviderModelsField} from "@/components/ProviderModelsField";
 import {ProviderQuotaSection, ProviderWarmupSection} from "@/components/ProviderQuota";
 import {ProviderTestField, useProviderTest} from "@/components/ProviderTestField";
@@ -287,6 +288,10 @@ export default function ProviderEditPage() {
               : undefined
           }
           onChange={value => setField("models", value)}
+        />
+        <ClaudeModelsField
+          provider={provider}
+          onChange={value => setField("claudeModels", value)}
         />
         <Field label={i18next.t("provider:Priority")} hint={i18next.t("provider:Priority hint")}>
           <NumberInput min={0} value={provider.priority} onChange={value => setField("priority", value)} />

@@ -52,6 +52,13 @@ export interface SigninOptions {
   };
 }
 
+export interface ClaudeModels {
+  opus?: string;
+  sonnet?: string;
+  haiku?: string;
+  smallFast?: string;
+}
+
 export interface Provider {
   owner: string;
   name: string;
@@ -59,6 +66,7 @@ export interface Provider {
   type: string;
   status: string;
   models: string[];
+  claudeModels?: ClaudeModels;
   priority: number;
   baseUrl: string;
   /** The wire format the upstream is talked to in, empty for the one the type implies. */

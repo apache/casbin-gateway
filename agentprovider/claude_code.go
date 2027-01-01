@@ -15,6 +15,7 @@
 package agentprovider
 
 import (
+	"maps"
 	"path/filepath"
 	"strings"
 
@@ -33,6 +34,36 @@ var claudeCodeKeys = []string{
 	"ANTHROPIC_AUTH_TOKEN",
 	"ANTHROPIC_API_KEY",
 	"ANTHROPIC_MODEL",
+}
+
+// ClaudeModels supplies optional model IDs for Claude Code's model aliases.
+type ClaudeModels struct {
+	Opus      string `json:"opus,omitempty"`
+	Sonnet    string `json:"sonnet,omitempty"`
+	Haiku     string `json:"haiku,omitempty"`
+	SmallFast string `json:"smallFast,omitempty"`
+}
+
+func (models ClaudeModels) Env() map[string]string {
+	return map[string]string{
+		"ANTHROPIC_DEFAULT_OPUS_MODEL":   models.Opus,
+		"ANTHROPIC_DEFAULT_SONNET_MODEL": models.Sonnet,
+		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  models.Haiku,
+		"ANTHROPIC_SMALL_FAST_MODEL":     models.SmallFast,
+	}
+}
+
+func ClaudeModelsFromEnv(env map[string]string) *ClaudeModels {
+	models := &ClaudeModels{
+		Opus:      strings.TrimSpace(env["ANTHROPIC_DEFAULT_OPUS_MODEL"]),
+		Sonnet:    strings.TrimSpace(env["ANTHROPIC_DEFAULT_SONNET_MODEL"]),
+		Haiku:     strings.TrimSpace(env["ANTHROPIC_DEFAULT_HAIKU_MODEL"]),
+		SmallFast: strings.TrimSpace(env["ANTHROPIC_SMALL_FAST_MODEL"]),
+	}
+	if *models == (ClaudeModels{}) {
+		return nil
+	}
+	return models
 }
 
 type claudeCodeWriter struct{}
@@ -59,6 +90,16 @@ func (w claudeCodeWriter) Plan(target Target, endpoint Endpoint) ([]File, error)
 }
 
 func (w claudeCodeWriter) Apply(target Target, endpoint Endpoint) (map[string]string, error) {
+	changes := &txn{}
+	defer changes.abort()
+	previous, err := w.stageWithState(target, endpoint, nil, changes)
+	if err != nil {
+		return nil, err
+	}
+	return previous, changes.commit()
+}
+
+func (w claudeCodeWriter) stageWithState(target Target, endpoint Endpoint, saved *state, changes *txn) (map[string]string, error) {
 	path, err := w.configPath(target)
 	if err != nil {
 		return nil, err
@@ -73,11 +114,37 @@ func (w claudeCodeWriter) Apply(target Target, endpoint Endpoint) (map[string]st
 		env = map[string]any{}
 	}
 	previous := map[string]string{}
+	if saved != nil && saved.Previous != nil {
+		previous = maps.Clone(saved.Previous)
+	}
 	for _, key := range claudeCodeKeys {
-		if value, ok := env[key].(string); ok {
-			previous[key] = value
+		if saved == nil {
+			if value, ok := env[key].(string); ok {
+				previous[key] = value
+			}
 		}
 		delete(env, key)
+	}
+	models := ClaudeModels{}
+	if endpoint.ClaudeModels != nil {
+		models = *endpoint.ClaudeModels
+	}
+	for key, model := range models.Env() {
+		if model == "" {
+			restoreClaudeModel(env, previous, key)
+			delete(previous, key)
+			delete(previous, key+":absent")
+			continue
+		}
+		_, captured := previous[key]
+		_, absent := previous[key+":absent"]
+		if !captured && !absent {
+			if value, ok := env[key].(string); ok {
+				previous[key] = value
+			} else {
+				previous[key+":absent"] = ""
+			}
+		}
 	}
 	for key, value := range w.env(endpoint, false) {
 		env[key] = value
@@ -89,15 +156,7 @@ func (w claudeCodeWriter) Apply(target Target, endpoint Endpoint) (map[string]st
 		return nil, err
 	}
 
-	changes := &txn{}
-	if err := changes.write(path, data); err != nil {
-		changes.abort()
-		return nil, err
-	}
-	if err := changes.commit(); err != nil {
-		return nil, err
-	}
-	return previous, nil
+	return previous, changes.write(path, data)
 }
 
 func (w claudeCodeWriter) Restore(target Target, previous map[string]string) error {
@@ -121,6 +180,9 @@ func (w claudeCodeWriter) Restore(target Target, previous map[string]string) err
 			delete(env, key)
 		}
 	}
+	for key := range (ClaudeModels{}).Env() {
+		restoreClaudeModel(env, previous, key)
+	}
 	if len(env) == 0 {
 		delete(config, "env")
 	}
@@ -136,6 +198,15 @@ func (w claudeCodeWriter) Restore(target Target, previous map[string]string) err
 		return err
 	}
 	return changes.commit()
+}
+
+// An older snapshot omits both entries. Leave that slot alone.
+func restoreClaudeModel(env map[string]any, previous map[string]string, key string) {
+	if value, ok := previous[key]; ok {
+		env[key] = value
+	} else if _, absent := previous[key+":absent"]; absent {
+		delete(env, key)
+	}
 }
 
 func (w claudeCodeWriter) Current(target Target) (string, error) {
@@ -212,6 +283,13 @@ func (claudeCodeWriter) env(endpoint Endpoint, masked bool) map[string]any {
 	}
 	if endpoint.Model != "" {
 		env["ANTHROPIC_MODEL"] = endpoint.Model
+	}
+	if endpoint.ClaudeModels != nil {
+		for key, value := range endpoint.ClaudeModels.Env() {
+			if value != "" {
+				env[key] = value
+			}
+		}
 	}
 	return env
 }

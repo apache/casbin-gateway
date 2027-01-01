@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/apache/casbin-gateway/agentprovider"
 )
 
 // CC Switch stores a provider as the block it writes into the agent's own
@@ -50,9 +51,10 @@ var (
 // ccSwitchEndpoint is what one CC Switch entry says: where its requests go,
 // what they carry, and which models it was set up for.
 type ccSwitchEndpoint struct {
-	baseUrl string
-	apiKey  string
-	models  []string
+	baseUrl        string
+	apiKey         string
+	models         []string
+	claudeModelEnv map[string]string
 	// responses records that Codex was told this upstream answers on the OpenAI
 	// Responses API, which is what tells a real OpenAI endpoint from the
 	// OpenAI-compatible vendors that stop at chat completions.
@@ -63,7 +65,7 @@ type ccSwitchEndpoint struct {
 // shape CC Switch writes is tried against it rather than picked by app, so an
 // app it grows support for is read as far as it looks like one of them.
 func readCcSwitchSettings(raw string) ccSwitchEndpoint {
-	endpoint := ccSwitchEndpoint{}
+	endpoint := ccSwitchEndpoint{claudeModelEnv: map[string]string{}}
 
 	document := map[string]any{}
 	if json.Unmarshal([]byte(strings.TrimSpace(raw)), &document) != nil {
@@ -99,6 +101,11 @@ func (endpoint *ccSwitchEndpoint) readPairs(env map[string]string) {
 	}
 	for _, key := range ccSwitchModelKeys {
 		endpoint.addModel(env[key])
+	}
+	for key := range (agentprovider.ClaudeModels{}).Env() {
+		if endpoint.claudeModelEnv[key] == "" {
+			endpoint.claudeModelEnv[key] = strings.TrimSpace(env[key])
+		}
 	}
 }
 

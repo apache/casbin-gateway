@@ -1583,6 +1583,9 @@
     "{count} requests": "{count}次请求"
   },
   "provider": {
+    "Claude Code model bindings": "Claude Code 模型绑定",
+    "Claude Code model bindings hint": "从此 Provider 的模型列表中选择模型 ID。保存后，在 Claude Code 的 Agent 设置中重新应用该 Provider，即可更新本地模型绑定。",
+    "Use Claude Code settings": "沿用 Claude Code 配置",
     "Check address": "检查地址",
     "Check address hint": "检查基础URL能否连通。不会发送API密钥，因此不检查密钥和模型。",
     "Address check failed": "地址检查失败",
