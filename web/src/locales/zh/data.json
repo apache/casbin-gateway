@@ -1415,6 +1415,8 @@
     "Imported": "已导入",
     "In use": "那边正在用",
     "Instructions": "指令",
+    "Open instruction editors": "打开指令编辑器",
+    "Replace instruction files with selected active prompts": "同时用选中的生效预设覆盖 Agent 指令文件",
     "Instructions hint": "该链接携带的指令，Agent会在每次会话前读取。",
     "Left out": "有{count}项未纳入",
     "Look again": "重新查找",

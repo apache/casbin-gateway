@@ -42,16 +42,11 @@ type Selection = Record<Kind, string[]>;
 
 const emptySelection = (): Selection => ({providers: [], mcps: [], prompts: [], skills: []});
 
-/**
- * What is ticked when the list first appears. Everything is, except the
- * instructions: those are a single file per agent, and importing one writes
- * over whatever that agent reads today.
- */
 function defaultSelection(found: CcSwitchImport): Selection {
   return {
     providers: found.providers.map(item => item.key),
     mcps: found.mcps.filter(item => item.targets.length > 0).map(item => item.key),
-    prompts: [],
+    prompts: found.prompts.map(item => item.key),
     skills: found.skills.map(item => item.key),
   };
 }
@@ -60,7 +55,7 @@ function kindTitle(kind: Kind) {
   return {
     providers: i18next.t("link:Providers"),
     mcps: i18next.t("link:MCP servers"),
-    prompts: i18next.t("link:Instructions"),
+    prompts: i18next.t("agentConfig:Prompt presets"),
     skills: i18next.t("link:Skill sources"),
   }[kind];
 }
@@ -322,14 +317,13 @@ function Skipped({found}: {found: CcSwitchImport}) {
  * real values from CC Switch's own store, so no credential makes the round trip
  * through this page.
  *
- * Instructions start unticked. Everything else is added beside what Gateway
- * already has, but an agent reads one instruction file and importing one writes
- * over it, so that choice is made rather than inherited.
+ * Applying a prompt to a native instruction file is an explicit choice.
  */
 export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
   const [found, setFound] = React.useState<CcSwitchImport | null>(null);
   const [selection, setSelection] = React.useState<Selection>(emptySelection);
   const [overwrite, setOverwrite] = React.useState(false);
+  const [applyPrompts, setApplyPrompts] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<CcSwitchResult | null>(null);
@@ -339,6 +333,7 @@ export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
     setLoading(true);
     setError("");
     setResult(null);
+    setApplyPrompts(false);
     CcSwitchBackend.getCcSwitchImport()
       .then(res => {
         if (res.status !== "ok") {
@@ -380,17 +375,26 @@ export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
     );
   };
 
+  const enabledPrompts = (found?.prompts ?? []).filter(
+    item => item.enabled && item.targets.length > 0 && selection.prompts.includes(item.key),
+  );
+
   const runImport = () => {
     setBusy(true);
     setError("");
-    CcSwitchBackend.importCcSwitch({...selection, overwrite: overwrite})
+    CcSwitchBackend.importCcSwitch({
+      ...selection,
+      overwrite,
+      prompts: applyPrompts ? enabledPrompts.map(item => item.key) : [],
+      promptPresets: selection.prompts,
+    })
       .then(res => {
         if (res.status !== "ok") {
           setError(res.msg || i18next.t("link:This cannot be imported"));
           return;
         }
         setResult(res.data);
-        const written = kinds.flatMap(kind => res.data[kind]);
+        const written = [...kinds.flatMap(kind => res.data[kind]), ...res.data.promptPresets];
         const failed = written.filter(item => item.action === "failed").length;
         Setting.showMessage(
           failed > 0 ? "error" : "success",
@@ -432,7 +436,13 @@ export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
           <>
             <ImportedProviders items={result.providers} />
             <Outcomes title={kindTitle("mcps")} items={result.mcps} />
-            <Outcomes title={kindTitle("prompts")} items={result.prompts} />
+            <Outcomes title={kindTitle("prompts")} items={result.promptPresets} />
+            {result.promptPresets.some(item => item.action !== "failed") ? (
+              <Link to="/agent-configs?tab=prompt" className="w-fit text-sm underline">
+                {i18next.t("link:Open instruction editors")}
+              </Link>
+            ) : null}
+            <Outcomes title={i18next.t("link:Instructions")} items={result.prompts} />
             <Outcomes title={kindTitle("skills")} items={result.skills} />
             <div>
               <Button type="button" variant="outline" onClick={scan}>
@@ -492,13 +502,16 @@ export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
               {found.prompts.map(item => (
                 <Row
                   key={item.key}
-                  disabled={item.targets.length === 0}
                   selected={selection.prompts.includes(item.key)}
                   onToggle={() => toggle("prompts", item.key)}
                   icon={<AgentIcon agent={item.targets[0] ?? item.app} size={16} />}
                   title={item.name}
-                  detail={i18next.t("link:This replaces the instructions")}
-                  badges={<Targets targets={item.targets} />}
+                  badges={
+                    <>
+                      <Badge variant="muted">{item.app}</Badge>
+                      {item.enabled ? <Badge variant="info">{i18next.t("link:In use")}</Badge> : null}
+                    </>
+                  }
                 />
               ))}
             </Section>
@@ -526,6 +539,15 @@ export function CcSwitchImportCard({onImported}: {onImported?: () => void}) {
                 </Label>
               </div>
             )}
+
+            {enabledPrompts.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <Switch id="ccswitch-apply-prompts" checked={applyPrompts} onCheckedChange={setApplyPrompts} disabled={busy} />
+                <Label htmlFor="ccswitch-apply-prompts" className="text-sm font-normal">
+                  {i18next.t("link:Replace instruction files with selected active prompts")}
+                </Label>
+              </div>
+            ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" loading={busy} disabled={total === 0} onClick={runImport}>

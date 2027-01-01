@@ -63,14 +63,13 @@ type CcSwitchMcp struct {
 	Unknown []string `json:"unknown"`
 }
 
-// CcSwitchPrompt is one set of instructions. CC Switch keeps a library of them
-// per app and an agent reads a single file, so only the one CC Switch has
-// switched on has somewhere to go, and importing it writes over that file.
+// CcSwitchPrompt is one instruction preset from a CC Switch app's library.
 type CcSwitchPrompt struct {
 	Key     string   `json:"key"`
 	Name    string   `json:"name"`
 	App     string   `json:"app"`
 	Content string   `json:"content"`
+	Enabled bool     `json:"enabled"`
 	Targets []string `json:"targets"`
 	Unknown []string `json:"unknown"`
 }
@@ -97,8 +96,11 @@ type CcSwitchSelection struct {
 	Account   string   `json:"account"`
 	Providers []string `json:"providers"`
 	Mcps      []string `json:"mcps"`
-	Prompts   []string `json:"prompts"`
-	Skills    []string `json:"skills"`
+	// Prompts names enabled entries to apply to native instruction files.
+	Prompts []string `json:"prompts"`
+	// PromptPresets names entries to save in the account's preset library.
+	PromptPresets []string `json:"promptPresets"`
+	Skills        []string `json:"skills"`
 	// Overwrite replaces an MCP server the agent already has under the same
 	// name, rather than leaving it alone.
 	Overwrite bool `json:"overwrite"`
@@ -121,10 +123,11 @@ type CcSwitchOutcome struct {
 
 // CcSwitchResult is one import, entry by entry.
 type CcSwitchResult struct {
-	Providers []*CcSwitchOutcome `json:"providers"`
-	Mcps      []*CcSwitchOutcome `json:"mcps"`
-	Prompts   []*CcSwitchOutcome `json:"prompts"`
-	Skills    []*CcSwitchOutcome `json:"skills"`
+	Providers     []*CcSwitchOutcome `json:"providers"`
+	Mcps          []*CcSwitchOutcome `json:"mcps"`
+	Prompts       []*CcSwitchOutcome `json:"prompts"`
+	PromptPresets []*CcSwitchOutcome `json:"promptPresets"`
+	Skills        []*CcSwitchOutcome `json:"skills"`
 }
 
 // ScanCcSwitch reads what CC Switch holds for one machine account and answers
@@ -186,7 +189,7 @@ func ScanCcSwitch(owner string, account string) (*CcSwitchImport, error) {
 	}
 
 	for _, prompt := range store.Prompts {
-		if !prompt.Enabled || strings.TrimSpace(prompt.Content) == "" {
+		if strings.TrimSpace(prompt.Content) == "" {
 			continue
 		}
 		targets, unknown := linkTargets([]string{prompt.App})
@@ -195,6 +198,7 @@ func ScanCcSwitch(owner string, account string) (*CcSwitchImport, error) {
 			Name:    prompt.Name,
 			App:     prompt.App,
 			Content: prompt.Content,
+			Enabled: prompt.Enabled,
 			Targets: targets,
 			Unknown: unknown,
 		})
@@ -223,13 +227,15 @@ func ImportCcSwitch(owner string, selection *CcSwitchSelection) (*CcSwitchResult
 	}
 
 	result := &CcSwitchResult{
-		Providers: []*CcSwitchOutcome{},
-		Mcps:      []*CcSwitchOutcome{},
-		Prompts:   []*CcSwitchOutcome{},
-		Skills:    []*CcSwitchOutcome{},
+		Providers:     []*CcSwitchOutcome{},
+		Mcps:          []*CcSwitchOutcome{},
+		Prompts:       []*CcSwitchOutcome{},
+		PromptPresets: []*CcSwitchOutcome{},
+		Skills:        []*CcSwitchOutcome{},
 	}
 	importCcSwitchProviders(owner, store, selection, result)
 	importCcSwitchMcps(store, selection, result)
+	importCcSwitchPromptPresets(store, selection, result)
 	importCcSwitchPrompts(store, selection, result)
 	importCcSwitchSkills(store, selection, result)
 	return result, nil
@@ -316,11 +322,39 @@ func importCcSwitchMcps(store *ccswitch.Store, selection *CcSwitchSelection, res
 	}
 }
 
+func importCcSwitchPromptPresets(store *ccswitch.Store, selection *CcSwitchSelection, result *CcSwitchResult) {
+	wanted := asSet(selection.PromptPresets)
+	for _, prompt := range store.Prompts {
+		key := ccSwitchPromptKey(prompt)
+		if !wanted[key] || strings.TrimSpace(prompt.Content) == "" {
+			continue
+		}
+
+		name := strings.TrimSpace(prompt.Name)
+		if name == "" {
+			name = key
+		}
+		savedName, created, err := agentconfig.ImportPromptPreset(selection.Account, agentconfig.PromptPreset{
+			Name: name, Content: prompt.Content,
+		})
+		outcome := &CcSwitchOutcome{Key: key, Name: name}
+		switch {
+		case err != nil:
+			outcome.Action, outcome.Reason = agentconfig.ActionFailed, err.Error()
+		case created:
+			outcome.Name, outcome.Action = savedName, agentconfig.ActionCreate
+		default:
+			outcome.Name, outcome.Action = savedName, agentconfig.ActionSkip
+		}
+		result.PromptPresets = append(result.PromptPresets, outcome)
+	}
+}
+
 func importCcSwitchPrompts(store *ccswitch.Store, selection *CcSwitchSelection, result *CcSwitchResult) {
 	wanted := asSet(selection.Prompts)
 	for _, prompt := range store.Prompts {
 		key := ccSwitchPromptKey(prompt)
-		if !wanted[key] {
+		if !wanted[key] || !prompt.Enabled || strings.TrimSpace(prompt.Content) == "" {
 			continue
 		}
 

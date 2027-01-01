@@ -1229,6 +1229,8 @@
     "Imported": "Imported",
     "In use": "In use there",
     "Instructions": "Instructions",
+    "Open instruction editors": "Open instruction editors",
+    "Replace instruction files with selected active prompts": "Also replace agent instruction files with the selected active prompts",
     "Instructions hint": "The instructions this link carries, to be read by an agent before every session.",
     "Left out": "{count} left out",
     "Look again": "Look again",
