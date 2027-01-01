@@ -14,7 +14,7 @@
 
 import * as React from "react";
 import {Link, useSearchParams} from "react-router-dom";
-import {Activity, Bot, FileText, Folder, Logs, MessageSquare, Radio, RefreshCw} from "lucide-react";
+import {Activity, Bot, FileText, Folder, Logs, MessageSquare, Radio, RefreshCw, Search} from "lucide-react";
 import i18next from "i18next";
 
 import * as AgentBackend from "@/backend/AgentBackend";
@@ -30,6 +30,7 @@ import {SimpleTooltip} from "@/components/ui/tooltip";
 import {MessageAlert} from "@/components/ui/alert";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
 import {Switch} from "@/components/ui/switch";
 import {Tabs, TabsList, TabsTrigger} from "@/components/ui/tabs";
@@ -103,9 +104,10 @@ export default function AgentSessionsPage({account}: {account: Account}) {
   const agent = searchParams.get("agent") || "";
   const archive = ["archived", "active"].find(value => value === searchParams.get("archive")) ?? "";
   const project = searchParams.get("project") || "";
+  const query = searchParams.get("q") || "";
   const isAdmin = Setting.isAdminUser(account);
 
-  const setFilter = (key: string, value: string) => {
+  const setFilter = (key: string, value: string, replace = false) => {
     setSearchParams(previous => {
       const next = new URLSearchParams(previous);
       if (value === "" || (key === "source" && value === "all")) {
@@ -114,7 +116,7 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         next.set(key, value);
       }
       return next;
-    });
+    }, {replace});
   };
 
   // The poll below runs every few seconds and must not spin the refresh button
@@ -185,11 +187,16 @@ export default function AgentSessionsPage({account}: {account: Account}) {
       ordered.filter(session => {
         const matchesSource =
           source === "all" || (source === "historical" ? Boolean(session.historical) : !session.historical);
+        const searchText = [session.title, session.cwd, session.sessionKey, session.resumeId, session.agent, session.path]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase();
+        const matchesQuery = query.trim().toLocaleLowerCase().split(/\s+/).every(term => searchText.includes(term));
         return matchesSource && (agent === "" || session.agent === agent) &&
           (archive === "" || Boolean(session.archived) === (archive === "archived")) &&
-          (project === "" || session.cwd === project);
+          (project === "" || session.cwd === project) && matchesQuery;
       }),
-    [agent, archive, ordered, project, source],
+    [agent, archive, ordered, project, query, source],
   );
 
   if (!isAdmin) {
@@ -390,6 +397,22 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         </Tabs>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-[280px]">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+            <Input
+              type="search"
+              value={query}
+              onChange={event => setFilter("q", event.target.value, true)}
+              onKeyDown={event => {
+                if (event.key === "Escape") {
+                  setFilter("q", "", true);
+                }
+              }}
+              placeholder={i18next.t("agent:Search sessions")}
+              aria-label={i18next.t("agent:Search sessions")}
+              className="h-9 pl-8"
+            />
+          </div>
           <SearchSelect
             className="w-full sm:w-[280px]"
             value={project}
@@ -434,7 +457,6 @@ export default function AgentSessionsPage({account}: {account: Account}) {
         rowKey={session => `${session.agent}:${session.sessionKey}`}
         loading={loading}
         pageSize={20}
-        searchable
         emptyIcon={MessageSquare}
         emptyText={ordered.length > 0 ? i18next.t("agent:No sessions match these filters") : i18next.t("agent:No agent sessions yet")}
       />
