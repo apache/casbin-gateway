@@ -33,6 +33,7 @@ import * as Setting from "@/Setting";
 import {ProviderIconField} from "@/components/ProviderIcon";
 import {ProviderGridCard} from "@/components/ProviderGridCard";
 import {ProviderLoginField, signedInAs} from "@/components/ProviderLoginField";
+import {ClaudeModelsField} from "@/components/ClaudeModelsField";
 import {ProviderModelsField} from "@/components/ProviderModelsField";
 import {ProviderSourcePicker, sourceTitle} from "@/components/ProviderSourcePicker";
 import {ProviderTestField, useProviderTest} from "@/components/ProviderTestField";
@@ -97,6 +98,7 @@ function providerCopy(owner: string, original: Provider, displayName: string): P
     protocol: original.protocol,
     baseUrl: original.baseUrl,
     models: [...(original.models ?? [])],
+    claudeModels: original.claudeModels,
     icon: original.icon,
     status: original.status === "disabled" ? "disabled" : "enabled",
     authMode,
@@ -866,6 +868,11 @@ export default function ProviderListPage({account}: {account: Account}) {
                   : i18next.t("provider:Models hint")
               }
               onChange={value => setFormField("models", value)}
+            />
+            <ClaudeModelsField
+              provider={form}
+              className="md:col-span-2"
+              onChange={value => setFormField("claudeModels", value)}
             />
             <ProviderTestField test={test} submitText={i18next.t("provider:Add provider")} />
             <Field

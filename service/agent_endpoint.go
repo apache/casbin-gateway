@@ -56,6 +56,9 @@ func AgentEndpoint(agentId string) (agentprovider.Endpoint, error) {
 	endpoint.Provider = provider.GetId()
 	endpoint.Protocol = object.ProviderApiFamily(provider)
 	endpoint.ClientAuth = object.UsesClientAuth(provider)
+	if agentId == "claude-code" {
+		endpoint.ClaudeModels = provider.ClaudeModels
+	}
 	if len(provider.Models) > 0 {
 		endpoint.Model = provider.Models[0]
 		endpoint.Models = provider.Models

@@ -60,8 +60,9 @@ type Endpoint struct {
 	// Models is every model the provider serves. An agent whose configuration
 	// carries the catalog itself is written all of them, so its own picker can
 	// switch between them without Gateway writing the file again.
-	Models []string `json:"models"`
-	Mode   string   `json:"mode"`
+	Models       []string      `json:"models"`
+	ClaudeModels *ClaudeModels `json:"claudeModels,omitempty"`
+	Mode         string        `json:"mode"`
 	// ServesResponsesApi reports whether BaseUrl answers on the OpenAI Responses
 	// API, which is all Codex speaks. The gateway always does, since it
 	// translates; a provider's own upstream usually stops at chat completions.
@@ -126,6 +127,11 @@ type writer interface {
 	Builtin(Target, map[string]string) string
 }
 
+// switchStateWriter can retain newly managed settings alongside an older snapshot.
+type switchStateWriter interface {
+	stageWithState(Target, Endpoint, *state, *txn) (map[string]string, error)
+}
+
 // sessionEnvWriter is a writer whose agent can be pointed at an endpoint by the
 // environment of one process, leaving its configuration file alone.
 type sessionEnvWriter interface {
@@ -185,19 +191,27 @@ func Apply(target Target, endpoint Endpoint) error {
 		return err
 	}
 
-	previous, err := value.Apply(target, endpoint)
+	var previous map[string]string
+	var changes *txn
+	if stateful, ok := value.(switchStateWriter); ok {
+		changes = &txn{}
+		defer changes.abort()
+		previous, err = stateful.stageWithState(target, endpoint, saved, changes)
+	} else {
+		previous, err = value.Apply(target, endpoint)
+		if saved != nil {
+			previous = saved.Previous
+		}
+	}
 	if err != nil {
 		return err
-	}
-	if saved != nil {
-		previous = saved.Previous
 	}
 
 	paths := make([]string, 0, len(files))
 	for _, file := range files {
 		paths = append(paths, file.Path)
 	}
-	return saveState(target, &state{
+	next := &state{
 		AgentId:  target.AgentId,
 		Provider: endpoint.Provider,
 		Mode:     endpoint.Mode,
@@ -205,7 +219,14 @@ func Apply(target Target, endpoint Endpoint) error {
 		Time:     nowString(),
 		Files:    paths,
 		Previous: previous,
-	})
+	}
+	if changes != nil {
+		if err := stageState(changes, target, next); err != nil {
+			return err
+		}
+		return changes.commit()
+	}
+	return saveState(target, next)
 }
 
 // Restore puts back the provider settings the agent had before the first Apply

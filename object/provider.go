@@ -26,6 +26,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/apache/casbin-gateway/agentprovider"
 	"github.com/apache/casbin-gateway/conf"
 	"github.com/apache/casbin-gateway/protocol"
 	"github.com/apache/casbin-gateway/proxy"
@@ -347,7 +348,8 @@ type Provider struct {
 	SubscriptionPlan    string `xorm:"-" json:"subscriptionPlan,omitempty"`
 	// Models is JSON-serialized by xorm, so it needs a text column rather than
 	// a varchar: the serialized form is longer than the joined model names.
-	Models []string `xorm:"mediumtext" json:"models"`
+	Models       []string                    `xorm:"mediumtext" json:"models"`
+	ClaudeModels *agentprovider.ClaudeModels `xorm:"mediumtext json" json:"claudeModels,omitempty"`
 	// Icon is a site the vendor's favicon is taken from, or an image URL. Empty
 	// means the icon is derived from BaseUrl.
 	Icon string `xorm:"varchar(255)" json:"icon"`
@@ -538,6 +540,22 @@ func validateProvider(provider *Provider) error {
 		}
 		if len(model) > maxProviderModelChars {
 			return fmt.Errorf("model name is too long: %s", model)
+		}
+	}
+
+	if provider.ClaudeModels != nil {
+		if normalized := agentprovider.ClaudeModelsFromEnv(provider.ClaudeModels.Env()); normalized != nil {
+			for _, model := range normalized.Env() {
+				if len(model) > maxProviderModelChars || strings.ContainsAny(model, "\r\n\x00") {
+					return errors.New("invalid Claude Code model ID")
+				}
+				if model != "" && len(provider.Models) > 0 && !containsString(provider.Models, model) {
+					return fmt.Errorf("add Claude Code model %q to the provider's model list", model)
+				}
+			}
+			provider.ClaudeModels = normalized
+		} else {
+			provider.ClaudeModels = &agentprovider.ClaudeModels{}
 		}
 	}
 
@@ -793,6 +811,10 @@ func updateProvider(id string, provider *Provider, restoreDisplayRank bool) (boo
 		return false, nil
 	}
 
+	preserveClaudeModels := !restoreDisplayRank && provider.ClaudeModels == nil
+	if preserveClaudeModels {
+		provider.ClaudeModels = stored.ClaudeModels
+	}
 	if err := validateProvider(provider); err != nil {
 		return false, err
 	}
@@ -827,6 +849,9 @@ func updateProvider(id string, provider *Provider, restoreDisplayRank bool) (boo
 	session := ormer.Engine.ID(core.PK{owner, name})
 	if !restoreDisplayRank {
 		session.Omit("display_rank")
+	}
+	if preserveClaudeModels {
+		session.Omit("claude_models")
 	}
 	// The sign-in never reaches the browser, so a save that carries none is
 	// leaving the stored one alone rather than clearing it. Switching the

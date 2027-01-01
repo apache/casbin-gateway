@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/apache/casbin-gateway/agentconfig"
+	"github.com/apache/casbin-gateway/agentprovider"
 	"github.com/apache/casbin-gateway/ccswitch"
 )
 
@@ -377,16 +378,21 @@ func ccSwitchProvider(owner string, entry *ccswitch.Provider) (*Provider, string
 	}
 
 	name := ccSwitchName(entry)
+	var claudeModels *agentprovider.ClaudeModels
+	if ccSwitchProtocol(entry.App) == ProtocolAnthropic {
+		claudeModels = agentprovider.ClaudeModelsFromEnv(endpoint.claudeModelEnv)
+	}
 	return &Provider{
-		Owner:       owner,
-		Name:        ccSwitchSlug(name, entry.Id),
-		DisplayName: name,
-		Type:        ccSwitchProviderType(entry.App, endpoint),
-		Status:      "enabled",
-		AuthMode:    ProviderAuthProvider,
-		BaseUrl:     endpoint.baseUrl,
-		ApiKey:      endpoint.apiKey,
-		Models:      endpoint.models,
+		Owner:        owner,
+		Name:         ccSwitchSlug(name, entry.Id),
+		DisplayName:  name,
+		Type:         ccSwitchProviderType(entry.App, endpoint),
+		Status:       "enabled",
+		AuthMode:     ProviderAuthProvider,
+		BaseUrl:      endpoint.baseUrl,
+		ApiKey:       endpoint.apiKey,
+		Models:       endpoint.models,
+		ClaudeModels: claudeModels,
 		// CC Switch's own icon field names one of its icons rather than a site,
 		// so the vendor's page is what a favicon can be read from.
 		Icon:  strings.TrimSpace(entry.Website),

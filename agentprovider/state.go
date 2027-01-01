@@ -26,8 +26,9 @@ import (
 )
 
 // state is what one installation was switched to, and what it looked like
-// before the first switch. Previous holds only the keys Gateway writes: a key
-// missing from it was not set, and is deleted again on restore.
+// before the first switch. Previous holds the original values of settings
+// managed by the writer. Claude Code also marks absent model slots when it
+// first takes ownership of them.
 type state struct {
 	AgentId  string            `json:"agentId"`
 	Provider string            `json:"provider"`
@@ -72,6 +73,17 @@ func saveState(target Target, saved *state) error {
 		return err
 	}
 	return os.WriteFile(statePath(target), append(data, '\n'), 0o600)
+}
+
+func stageState(changes *txn, target Target, saved *state) error {
+	if err := os.MkdirAll(stateDir(), 0o700); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(saved, "", "  ")
+	if err != nil {
+		return err
+	}
+	return changes.write(statePath(target), append(data, '\n'))
 }
 
 func clearState(target Target) error {
