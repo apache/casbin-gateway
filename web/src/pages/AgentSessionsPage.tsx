@@ -20,6 +20,7 @@ import i18next from "i18next";
 import * as AgentBackend from "@/backend/AgentBackend";
 import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
+import {ResumeSessionButton} from "@/components/ResumeSessionButton";
 import {DataTable, type Column} from "@/components/shared/data-table";
 import {CopyButton, UnauthorizedResult} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
@@ -232,11 +233,14 @@ export default function AgentSessionsPage({account}: {account: Account}) {
                 </Link>
               ))}
               {command ? (
-                <CopyButton
-                  className="shrink-0"
-                  value={command}
-                  label={i18next.t("agent:Copy resume command")}
-                />
+                <>
+                  <CopyButton
+                    className="shrink-0"
+                    value={command}
+                    label={i18next.t("agent:Copy resume command")}
+                  />
+                  <ResumeSessionButton compact className="shrink-0" session={session} />
+                </>
               ) : null}
             </div>
             <SimpleTooltip title={session.cwd || session.sessionKey}>

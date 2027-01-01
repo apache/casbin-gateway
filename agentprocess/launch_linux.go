@@ -33,7 +33,7 @@ var terminals = [][]string{
 
 func start(target Target) error {
 	if target.Desktop {
-		return spawn(target.Executable, target.Args...)
+		return spawn(target.Dir, target.Executable, target.Args...)
 	}
 
 	for _, terminal := range terminals {
@@ -42,7 +42,7 @@ func start(target Target) error {
 			continue
 		}
 		arguments := append(append([]string{}, terminal[1:]...), target.Executable)
-		return spawn(path, append(arguments, target.Args...)...)
+		return spawn(target.Dir, path, append(arguments, target.Args...)...)
 	}
 	return errors.New("no terminal emulator was found to run this agent in")
 }

@@ -349,3 +349,8 @@ export function getAgentUsage(agent = "", days = 0) {
 export function getAgentSession(agent: string, session: string) {
   return request<AgentTranscript>(`/api/get-agent-session${query({agent: agent, session: session})}`);
 }
+
+/** Opens a console window on the Gateway host that resumes the session in its project directory. */
+export function resumeAgentSession(agent: string, session: string) {
+  return request<string>("/api/resume-agent-session", "POST", {agent: agent, session: session});
+}

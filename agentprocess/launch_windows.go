@@ -39,8 +39,11 @@ func start(target Target) error {
 
 	cmd := exec.Command("cmd.exe")
 	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: line}
-	if home, err := os.UserHomeDir(); err == nil {
-		cmd.Dir = home
+	cmd.Dir = target.Dir
+	if cmd.Dir == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			cmd.Dir = home
+		}
 	}
 	return cmd.Run()
 }

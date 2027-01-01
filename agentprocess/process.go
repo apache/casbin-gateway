@@ -47,6 +47,8 @@ type Target struct {
 	Args []string
 	// Desktop marks a windowed app, which is started without a console.
 	Desktop bool
+	// Dir is the working directory to start in, the home directory when empty.
+	Dir string
 	// Marker is the state directory one instance was started with, which its
 	// processes name on their command lines. Empty for the installation itself.
 	Marker string
