@@ -160,6 +160,58 @@ func (c *ApiController) SaveAgentConfigPrompt() {
 	c.ResponseOk(item)
 }
 
+func (c *ApiController) GetAgentPromptPresets() {
+	if c.RequireAdmin() {
+		return
+	}
+	presets, err := agentconfig.PromptPresets(c.GetString("owner"))
+	if err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	c.ResponseOk(presets)
+}
+
+func (c *ApiController) CreateAgentPromptPreset() {
+	if c.RequireAdmin() {
+		return
+	}
+	var form struct {
+		Owner string `json:"owner"`
+		agentconfig.PromptPreset
+	}
+	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &form); err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	presets, err := agentconfig.CreatePromptPreset(form.Owner, form.PromptPreset)
+	if err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	c.ResponseOk(presets)
+}
+
+func (c *ApiController) DeleteAgentPromptPreset() {
+	if c.RequireAdmin() {
+		return
+	}
+	var form struct {
+		Owner string `json:"owner"`
+		Name  string `json:"name"`
+	}
+	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &form); err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	presets, err := agentconfig.DeletePromptPreset(form.Owner, form.Name)
+	if err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	c.ResponseOk(presets)
+}
+
 // GetAgentConfigItem returns one skill's manifest, one MCP server's entry, or
 // one agent's instructions.
 func (c *ApiController) GetAgentConfigItem() {

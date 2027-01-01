@@ -58,9 +58,8 @@ type McpServer struct {
 	Apps   []string
 }
 
-// Prompt is one set of instructions CC Switch keeps for an app. There is a
-// library of them per app there and a single file per agent here, so only the
-// enabled one has a place to go.
+// Prompt is one set of instructions CC Switch keeps for an app. Enabled marks
+// the prompt CC Switch has applied to that app.
 type Prompt struct {
 	Id      string
 	App     string

@@ -1813,6 +1813,7 @@ export interface CcSwitchPrompt {
   name: string;
   app: string;
   content: string;
+  enabled: boolean;
   targets: string[];
   unknown: string[];
 }
@@ -1835,6 +1836,7 @@ export interface CcSwitchSelection {
   providers: string[];
   mcps: string[];
   prompts: string[];
+  promptPresets: string[];
   skills: string[];
   /** Replace an MCP server the agent already has, rather than leaving it alone. */
   overwrite: boolean;
@@ -1857,6 +1859,7 @@ export interface CcSwitchResult {
   providers: CcSwitchOutcome[];
   mcps: CcSwitchOutcome[];
   prompts: CcSwitchOutcome[];
+  promptPresets: CcSwitchOutcome[];
   skills: CcSwitchOutcome[];
 }
 
