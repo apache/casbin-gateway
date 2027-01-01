@@ -17,6 +17,7 @@ import i18next from "i18next";
 
 import * as AgentConfigBackend from "@/backend/AgentConfigBackend";
 import * as Setting from "@/Setting";
+import {PromptPresets} from "@/components/agent-config/prompt-presets";
 import {Loading} from "@/components/shared/loading";
 import {Markdown} from "@/components/shared/markdown";
 import {CodeBlock, CodeText} from "@/components/shared/misc";
@@ -223,6 +224,16 @@ export function PromptDialog({
                   {i18next.t(conflict || reviewItem.current === item ? "agentConfig:Review latest file" : "general:Retry")}
                 </Button>
               ) : undefined}
+            />
+          ) : null}
+          {item && read && !loading ? (
+            <PromptPresets
+              key={JSON.stringify([item.agentId, item.owner, item.name])}
+              owner={item.owner}
+              content={content}
+              dirty={dirty}
+              disabled={saving}
+              onLoad={setContent}
             />
           ) : null}
           {loading ? (

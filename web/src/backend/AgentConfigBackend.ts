@@ -65,6 +65,23 @@ export function saveAgentConfigPrompt(agentId: string, owner: string, content: s
   });
 }
 
+export interface PromptPreset {
+  name: string;
+  content: string;
+}
+
+export function getAgentPromptPresets(owner: string) {
+  return request<PromptPreset[]>(`/api/get-agent-prompt-presets${query({owner})}`);
+}
+
+export function createAgentPromptPreset(owner: string, preset: PromptPreset) {
+  return request<PromptPreset[]>("/api/create-agent-prompt-preset", "POST", {owner, ...preset});
+}
+
+export function deleteAgentPromptPreset(owner: string, name: string) {
+  return request<PromptPreset[]>("/api/delete-agent-prompt-preset", "POST", {owner, name});
+}
+
 export function getAgentConfigs(forceRefresh = false) {
   return request<AgentConfigInventory[]>(`/api/get-agent-configs${forceRefresh ? "?refresh=true" : ""}`);
 }
