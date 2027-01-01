@@ -28,12 +28,12 @@ func start(target Target) error {
 			if len(target.Args) > 0 {
 				arguments = append(append(arguments, "--args"), target.Args...)
 			}
-			return spawn("open", arguments...)
+			return spawn(target.Dir, "open", arguments...)
 		}
-		return spawn(target.Executable, target.Args...)
+		return spawn(target.Dir, target.Executable, target.Args...)
 	}
-	if len(target.Args) == 0 {
-		return spawn("open", "-a", "Terminal", target.Executable)
+	if len(target.Args) == 0 && target.Dir == "" {
+		return spawn("", "open", "-a", "Terminal", target.Executable)
 	}
 
 	// open hands Terminal a file to run and has nowhere to put arguments, so a
@@ -44,7 +44,11 @@ func start(target Target) error {
 	for _, argument := range target.Args {
 		command += " " + shellQuote(argument)
 	}
-	return spawn("osascript",
+	// Terminal opens a new window in the home directory whatever Gateway's is.
+	if target.Dir != "" {
+		command = "cd " + shellQuote(target.Dir) + " && " + command
+	}
+	return spawn("", "osascript",
 		"-e", `tell application "Terminal" to do script `+appleScriptString(command),
 		"-e", `tell application "Terminal" to activate`)
 }

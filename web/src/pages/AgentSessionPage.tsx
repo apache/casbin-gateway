@@ -21,6 +21,7 @@ import i18next from "i18next";
 import * as AgentBackend from "@/backend/AgentBackend";
 import * as Setting from "@/Setting";
 import {AgentIcon} from "@/components/AgentIcon";
+import {ResumeSessionButton} from "@/components/ResumeSessionButton";
 import {CodeBlock, CopyButton, UnauthorizedResult, copyText} from "@/components/shared/misc";
 import {PageContainer, PageHeader} from "@/components/shared/page-header";
 import {MessageAlert} from "@/components/ui/alert";
@@ -504,14 +505,17 @@ function AgentTranscriptView({agentId, sessionKey}: {agentId: string; sessionKey
         <section className="space-y-2 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-medium">{i18next.t("agent:Resume in a terminal")}</h2>
-            {projectCommand ? (
-              <Tabs value={resumeShell} onValueChange={value => setShell(value as ResumeShell)}>
-                <TabsList aria-label={i18next.t("agent:Shell")}>
-                  <TabsTrigger value="bash">Bash / zsh</TabsTrigger>
-                  <TabsTrigger value="powershell">PowerShell</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {projectCommand ? (
+                <Tabs value={resumeShell} onValueChange={value => setShell(value as ResumeShell)}>
+                  <TabsList aria-label={i18next.t("agent:Shell")}>
+                    <TabsTrigger value="bash">Bash / zsh</TabsTrigger>
+                    <TabsTrigger value="powershell">PowerShell</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              ) : null}
+              {session ? <ResumeSessionButton session={session} /> : null}
+            </div>
           </div>
           <p className="text-muted-foreground text-sm">
             {session?.cwd && !projectCommand ? i18next.t("agent:Resume from the project directory hint") : i18next.t("agent:Resume from a terminal hint")}

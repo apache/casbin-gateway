@@ -123,6 +123,7 @@ func initAPI() {
 	beego.Router("/api/get-agent-records", &controllers.ApiController{}, "GET:GetAgentRecords")
 	beego.Router("/api/get-agent-sessions", &controllers.ApiController{}, "GET:GetAgentSessions")
 	beego.Router("/api/get-agent-session", &controllers.ApiController{}, "GET:GetAgentSession")
+	beego.Router("/api/resume-agent-session", &controllers.ApiController{}, "POST:ResumeAgentSession")
 	beego.Router("/api/get-agent-usage", &controllers.ApiController{}, "GET:GetAgentUsage")
 	beego.Router("/api/add-agent-record", &controllers.ApiController{}, "POST:AddAgentRecord")
 	beego.Router("/api/check-agent-tool", &controllers.ApiController{}, "POST:CheckAgentTool")

@@ -26,11 +26,14 @@ import (
 const stopGrace = 2 * time.Second
 
 // spawn runs a launcher in its own session, so the agent outlives Gateway.
-func spawn(name string, args ...string) error {
+func spawn(dir string, name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if home, err := os.UserHomeDir(); err == nil {
-		cmd.Dir = home
+	cmd.Dir = dir
+	if dir == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			cmd.Dir = home
+		}
 	}
 	if err := cmd.Start(); err != nil {
 		return err
