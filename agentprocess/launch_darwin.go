@@ -17,9 +17,34 @@
 package agentprocess
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/apache/casbin-gateway/conf"
 )
+
+func darwinAppInstalled(appName string) bool {
+	if _, err := os.Stat(filepath.Join("/Applications", appName)); err == nil {
+		return true
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		if _, err := os.Stat(filepath.Join(home, "Applications", appName)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func terminalOptions() []TerminalOption {
+	return []TerminalOption{
+		{Id: "terminal", Label: "Terminal", Installed: true},
+		{Id: "iterm2", Label: "iTerm2", Installed: darwinAppInstalled("iTerm.app")},
+		{Id: "ghostty", Label: "Ghostty", Installed: darwinAppInstalled("Ghostty.app")},
+		{Id: "warp", Label: "Warp", Installed: darwinAppInstalled("Warp.app")},
+	}
+}
 
 func start(target Target) error {
 	if target.Desktop {
@@ -32,6 +57,39 @@ func start(target Target) error {
 		}
 		return spawn(target.Executable, target.Args...)
 	}
+
+	command := shellQuote(target.Executable)
+	for _, argument := range target.Args {
+		command += " " + shellQuote(argument)
+	}
+
+	preferred := strings.ToLower(strings.TrimSpace(conf.GetPreferredTerminal()))
+	switch preferred {
+	case "iterm2":
+		if !darwinAppInstalled("iTerm.app") {
+			return fmt.Errorf("preferred terminal %q is not installed", "iTerm2")
+		}
+		return spawn("osascript",
+			"-e", `tell application "iTerm" to create window with default profile command `+appleScriptString(command),
+			"-e", `tell application "iTerm" to activate`)
+	case "ghostty":
+		if !darwinAppInstalled("Ghostty.app") {
+			return fmt.Errorf("preferred terminal %q is not installed", "Ghostty")
+		}
+		arguments := append([]string{"-na", "Ghostty", "--args", "-e", target.Executable}, target.Args...)
+		return spawn("open", arguments...)
+	case "warp":
+		if !darwinAppInstalled("Warp.app") {
+			return fmt.Errorf("preferred terminal %q is not installed", "Warp")
+		}
+		if len(target.Args) == 0 {
+			return spawn("open", "-a", "Warp", target.Executable)
+		}
+		return spawn("osascript",
+			"-e", `tell application "Warp" to activate`,
+			"-e", `tell application "System Events" to keystroke `+appleScriptString(command+"\n"))
+	}
+
 	if len(target.Args) == 0 {
 		return spawn("open", "-a", "Terminal", target.Executable)
 	}
@@ -40,10 +98,6 @@ func start(target Target) error {
 	// command line is scripted instead. Only an agent that needs arguments pays
 	// for it: scripting Terminal asks the user for automation access, opening it
 	// does not.
-	command := shellQuote(target.Executable)
-	for _, argument := range target.Args {
-		command += " " + shellQuote(argument)
-	}
 	return spawn("osascript",
 		"-e", `tell application "Terminal" to do script `+appleScriptString(command),
 		"-e", `tell application "Terminal" to activate`)

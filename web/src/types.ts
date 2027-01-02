@@ -1235,6 +1235,7 @@ export interface Setting {
   agentPatchStateDir: string;
   agentRecordCapacity: number;
   agentMonitorPollSeconds: number;
+  preferredTerminal: string;
 
   casdoorEndpoint: string;
   clientId: string;

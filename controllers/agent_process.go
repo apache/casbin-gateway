@@ -57,6 +57,14 @@ func (c *ApiController) GetAgentProcesses() {
 	c.ResponseOk(result)
 }
 
+// GetTerminalOptions reports the terminal emulators supported on this host OS.
+func (c *ApiController) GetTerminalOptions() {
+	if c.RequireAdmin() {
+		return
+	}
+	c.ResponseOk(agentprocess.TerminalOptions())
+}
+
 // StartAgent runs one installation: a desktop app opens on its own, a CLI opens
 // in a console window on the host's desktop.
 func (c *ApiController) StartAgent() {

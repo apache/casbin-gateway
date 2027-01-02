@@ -129,6 +129,16 @@ export function unpatchAgent(target: PatchTarget) {
   return request<{followup?: string}>("/api/unpatch-agent", "POST", target);
 }
 
+export interface TerminalOption {
+  id: string;
+  label: string;
+  installed: boolean;
+}
+
+export function getTerminalOptions() {
+  return request<TerminalOption[]>("/api/get-terminal-options");
+}
+
 export function getAgentProcesses(forceRefresh = false) {
   return request<AgentRuntime[]>(`/api/get-agent-processes${forceRefresh ? "?refresh=true" : ""}`);
 }

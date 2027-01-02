@@ -336,6 +336,11 @@ func GetAgentMonitorPollSeconds() int {
 	return res
 }
 
+// GetPreferredTerminal returns the configured terminal emulator ID, or "" for auto.
+func GetPreferredTerminal() string {
+	return strings.TrimSpace(GetConfigString("preferredTerminal"))
+}
+
 // GetModelsDevSyncIntervalHours is how often an automatic models.dev sync runs.
 // The catalogue only changes when a vendor publishes a price, so once a day is
 // already more often than it has anything new to say.
