@@ -18,6 +18,8 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/apache/casbin-gateway/proxy"
@@ -30,14 +32,26 @@ type ProviderConnectivity struct {
 	Message    string `json:"message,omitempty"`
 }
 
+type EndpointSpeedResult struct {
+	Url string `json:"url"`
+	ProviderConnectivity
+}
+
+const maxSpeedtestEndpoints = 20
+
 // CheckProviderConnectivity checks only the configured address, without provider credentials.
 func CheckProviderConnectivity(ctx context.Context, provider *Provider) ProviderConnectivity {
+	return CheckAddressConnectivity(ctx, provider.BaseUrl)
+}
+
+// CheckAddressConnectivity probes one endpoint URL with HEAD without credentials.
+func CheckAddressConnectivity(ctx context.Context, rawUrl string) ProviderConnectivity {
 	result := ProviderConnectivity{}
-	if err := validateBaseUrl(provider.BaseUrl); err != nil {
+	if err := validateBaseUrl(rawUrl); err != nil {
 		result.Message = "invalid provider address"
 		return result
 	}
-	target, _ := url.Parse(provider.BaseUrl)
+	target, _ := url.Parse(rawUrl)
 	target.User = nil
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
@@ -61,4 +75,36 @@ func CheckProviderConnectivity(ctx context.Context, provider *Provider) Provider
 	result.Reachable = true
 	result.StatusCode = response.StatusCode
 	return result
+}
+
+// SpeedtestEndpoints probes up to maxSpeedtestEndpoints unique URLs concurrently.
+func SpeedtestEndpoints(ctx context.Context, urls []string) []EndpointSpeedResult {
+	unique := make([]string, 0, len(urls))
+	seen := make(map[string]bool, len(urls))
+	for _, raw := range urls {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" || seen[trimmed] {
+			continue
+		}
+		seen[trimmed] = true
+		unique = append(unique, trimmed)
+		if len(unique) >= maxSpeedtestEndpoints {
+			break
+		}
+	}
+
+	results := make([]EndpointSpeedResult, len(unique))
+	var wg sync.WaitGroup
+	for index, endpoint := range unique {
+		wg.Add(1)
+		go func(i int, targetUrl string) {
+			defer wg.Done()
+			results[i] = EndpointSpeedResult{
+				Url:                  targetUrl,
+				ProviderConnectivity: CheckAddressConnectivity(ctx, targetUrl),
+			}
+		}(index, endpoint)
+	}
+	wg.Wait()
+	return results
 }

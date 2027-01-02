@@ -182,6 +182,25 @@ func (c *ApiController) CheckProviderConnectivity() {
 	c.ResponseOk(object.CheckProviderConnectivity(c.Ctx.Request.Context(), provider))
 }
 
+// SpeedtestEndpoints checks latency for a list of candidate endpoint URLs concurrently.
+func (c *ApiController) SpeedtestEndpoints() {
+	if c.RequireAdmin() {
+		return
+	}
+	var request struct {
+		Urls []string `json:"urls"`
+	}
+	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &request); err != nil {
+		c.ResponseError(err.Error())
+		return
+	}
+	if len(request.Urls) == 0 {
+		c.ResponseError("at least one endpoint URL is required")
+		return
+	}
+	c.ResponseOk(object.SpeedtestEndpoints(c.Ctx.Request.Context(), request.Urls))
+}
+
 // AddProvider creates a new provider.
 func (c *ApiController) AddProvider() {
 	if c.RequireSignedIn() {
