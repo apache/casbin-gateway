@@ -17,9 +17,11 @@ package auditutil
 
 import (
 	"encoding/json"
+	"fmt"
 	"path"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -30,7 +32,48 @@ var (
 	credentialPattern = regexp.MustCompile(`(?i)\b(?:sk-(?:ant-|proj-)?[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9a-z_-]{30,}|xox[baprs]-[0-9a-z-]{12,}|eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]{10,})\b`)
 	bearerPattern     = regexp.MustCompile(`(?i)(bearer\s+)[a-z0-9._~+/=-]{12,}`)
 	privateKeyPattern = regexp.MustCompile(`(?s)-----BEGIN [^-\n]*PRIVATE KEY-----.*?-----END [^-\n]*PRIVATE KEY-----`)
+
+	customPrivacyRules atomic.Pointer[[]*regexp.Regexp]
 )
+
+// ParsePrivacyRules compiles newline-separated privacy filter rules.
+// Blank lines and lines starting with # are ignored. Lines wrapped in /.../
+// are compiled as regular expressions; all other lines match as case-insensitive literals.
+func ParsePrivacyRules(raw string) ([]*regexp.Regexp, error) {
+	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	compiled := make([]*regexp.Regexp, 0, len(lines))
+	for index, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		var pattern string
+		if len(trimmed) >= 2 && strings.HasPrefix(trimmed, "/") && strings.HasSuffix(trimmed, "/") {
+			pattern = trimmed[1 : len(trimmed)-1]
+			if pattern == "" {
+				continue
+			}
+		} else {
+			pattern = "(?i)" + regexp.QuoteMeta(trimmed)
+		}
+		expr, err := regexp.Compile(pattern)
+		if err != nil {
+			return nil, fmt.Errorf("invalid privacy filter rule on line %d: %w", index+1, err)
+		}
+		compiled = append(compiled, expr)
+	}
+	return compiled, nil
+}
+
+// SetCustomPrivacyRules replaces the active user-defined privacy filter rules.
+func SetCustomPrivacyRules(raw string) error {
+	rules, err := ParsePrivacyRules(raw)
+	if err != nil {
+		return err
+	}
+	customPrivacyRules.Store(&rules)
+	return nil
+}
 
 // SanitizeValue recursively redacts credential-bearing fields and credentials
 // embedded in string values.
@@ -86,12 +129,18 @@ func SensitiveKey(key string) bool {
 	return false
 }
 
-// SanitizeString redacts credential formats that may appear in errors,
-// commands or other free-form text.
+// SanitizeString redacts credential formats and custom privacy rules that may
+// appear in errors, commands or recorded payloads.
 func SanitizeString(value string) string {
 	value = privateKeyPattern.ReplaceAllString(value, "[REDACTED PRIVATE KEY]")
 	value = bearerPattern.ReplaceAllString(value, "${1}[REDACTED]")
-	return credentialPattern.ReplaceAllString(value, "[REDACTED]")
+	value = credentialPattern.ReplaceAllString(value, "[REDACTED]")
+	if rules := customPrivacyRules.Load(); rules != nil {
+		for _, rule := range *rules {
+			value = rule.ReplaceAllString(value, "[REDACTED]")
+		}
+	}
+	return value
 }
 
 // SanitizeJSON sanitizes a JSON payload before retaining it. Invalid JSON is

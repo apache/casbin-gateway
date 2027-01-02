@@ -1224,6 +1224,7 @@ export interface Setting {
   llmRecordRetentionDays: number;
   llmRecordMaxRecords: number;
   llmRecordMaxPayloadBytes: number;
+  llmRecordPrivacyRules: string;
   llmPricingFile: string;
 
   providerProbeMode: ProviderProbeMode;

@@ -32,6 +32,7 @@ import {PasswordInput} from "@/components/shared/password-input";
 import {SimpleSelect} from "@/components/shared/simple-select";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {Textarea} from "@/components/ui/textarea";
 import type {Account, Setting as SettingType} from "@/types";
 
 type KeysOfType<T> = {[K in keyof SettingType]: SettingType[K] extends T ? K : never}[keyof SettingType];
@@ -173,6 +174,20 @@ export default function SettingPage({account}: {account: Account}) {
         {numberField("llmRecordQueueCapacity", i18next.t("setting:Queue capacity"), i18next.t("setting:Queue capacity hint"), 1)}
         {numberField("llmRecordMaxPayloadBytes", i18next.t("setting:Max payload bytes"), undefined, 65536, 33554432)}
         {textField("llmPricingFile", i18next.t("setting:Pricing file"), i18next.t("setting:Pricing file hint"))}
+        <div className="md:col-span-2">
+          <Field
+            label={i18next.t("setting:Privacy filter rules")}
+            hint={i18next.t("setting:Privacy filter rules hint")}
+          >
+            <Textarea
+              rows={4}
+              value={setting.llmRecordPrivacyRules ?? ""}
+              onChange={event => updateField("llmRecordPrivacyRules", event.target.value)}
+              placeholder={"secret-project\n/\\bPROJ-\\d{4,}\\b/"}
+              className="font-mono text-xs"
+            />
+          </Field>
+        </div>
       </Section>
 
       <Section
