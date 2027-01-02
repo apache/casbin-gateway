@@ -72,6 +72,7 @@ type Setting struct {
 	AgentPatchStateDir      string `xorm:"varchar(500)" json:"agentPatchStateDir"`
 	AgentRecordCapacity     int    `xorm:"int" json:"agentRecordCapacity"`
 	AgentMonitorPollSeconds int    `xorm:"int" json:"agentMonitorPollSeconds"`
+	PreferredTerminal       string `xorm:"varchar(100)" json:"preferredTerminal"`
 
 	CasdoorEndpoint     string `xorm:"varchar(500)" json:"casdoorEndpoint"`
 	ClientId            string `xorm:"varchar(100)" json:"clientId"`
@@ -126,6 +127,7 @@ func SyncSettingToConf(setting *Setting) {
 		"agentPatchStateDir":      setting.AgentPatchStateDir,
 		"agentRecordCapacity":     strconv.Itoa(setting.AgentRecordCapacity),
 		"agentMonitorPollSeconds": strconv.Itoa(setting.AgentMonitorPollSeconds),
+		"preferredTerminal":       setting.PreferredTerminal,
 
 		"casdoorEndpoint":     setting.CasdoorEndpoint,
 		"clientId":            setting.ClientId,
@@ -309,6 +311,7 @@ func newSettingFromConf() *Setting {
 		AgentPatchStateDir:      conf.GetAgentPatchStateDir(),
 		AgentRecordCapacity:     conf.GetAgentRecordCapacity(),
 		AgentMonitorPollSeconds: conf.GetAgentMonitorPollSeconds(),
+		PreferredTerminal:       conf.GetPreferredTerminal(),
 
 		CasdoorEndpoint:     conf.GetConfigStringUnquoted("casdoorEndpoint"),
 		ClientId:            conf.GetConfigStringUnquoted("clientId"),

@@ -17,16 +17,31 @@
 package agentprocess
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/apache/casbin-gateway/conf"
 )
 
-// start hands the launch to "cmd /c start", which detaches the app from Gateway
-// and gives a CLI the console window it needs. Its quoting rules are its own, so
-// the command line is written literally rather than assembled by os/exec.
+func terminalOptions() []TerminalOption {
+	check := func(bin string) bool {
+		_, err := exec.LookPath(bin)
+		return err == nil
+	}
+	return []TerminalOption{
+		{Id: "wt", Label: "Windows Terminal", Installed: check("wt.exe")},
+		{Id: "pwsh", Label: "PowerShell 7", Installed: check("pwsh.exe")},
+		{Id: "powershell", Label: "Windows PowerShell", Installed: check("powershell.exe")},
+		{Id: "cmd", Label: "Command Prompt", Installed: true},
+	}
+}
+
+// start hands the launch to the preferred Windows terminal (or cmd /c start by
+// default), detaching the app from Gateway and giving a CLI a console window.
 func start(target Target) error {
 	command := `"` + target.Executable + `"`
 	if len(target.Args) > 0 {
@@ -34,7 +49,26 @@ func start(target Target) error {
 	}
 	line := `cmd.exe /c start "" ` + command
 	if !target.Desktop {
-		line = `cmd.exe /c start "" cmd.exe /k ` + command
+		preferred := strings.ToLower(strings.TrimSpace(conf.GetPreferredTerminal()))
+		switch preferred {
+		case "wt":
+			if _, err := exec.LookPath("wt.exe"); err != nil {
+				return fmt.Errorf("preferred terminal %q is not installed", "Windows Terminal")
+			}
+			line = `wt.exe new-tab cmd.exe /k ` + command
+		case "pwsh":
+			if _, err := exec.LookPath("pwsh.exe"); err != nil {
+				return fmt.Errorf("preferred terminal %q is not installed", "PowerShell 7")
+			}
+			line = `cmd.exe /c start "" pwsh.exe -NoExit -Command "& ` + psQuote(target.Executable) + psArgs(target.Args) + `"`
+		case "powershell":
+			if _, err := exec.LookPath("powershell.exe"); err != nil {
+				return fmt.Errorf("preferred terminal %q is not installed", "Windows PowerShell")
+			}
+			line = `cmd.exe /c start "" powershell.exe -NoExit -Command "& ` + psQuote(target.Executable) + psArgs(target.Args) + `"`
+		default:
+			line = `cmd.exe /c start "" cmd.exe /k ` + command
+		}
 	}
 
 	cmd := exec.Command("cmd.exe")
@@ -43,6 +77,21 @@ func start(target Target) error {
 		cmd.Dir = home
 	}
 	return cmd.Run()
+}
+
+func psQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
+}
+
+func psArgs(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	quoted := make([]string, len(args))
+	for index, arg := range args {
+		quoted[index] = psQuote(arg)
+	}
+	return " " + strings.Join(quoted, " ")
 }
 
 // stop takes the whole tree: a CLI runs under the console window that started
