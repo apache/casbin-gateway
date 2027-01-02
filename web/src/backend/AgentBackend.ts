@@ -129,6 +129,46 @@ export function unpatchAgent(target: PatchTarget) {
   return request<{followup?: string}>("/api/unpatch-agent", "POST", target);
 }
 
+export interface WorkspaceSnapshotRoute {
+  agentId: string;
+  provider: string;
+  mode: string;
+  fallbacks?: string[];
+  strategy?: string;
+}
+
+export interface WorkspaceSnapshot {
+  owner: string;
+  name: string;
+  createdTime: string;
+  updatedTime: string;
+  displayName: string;
+  projectDir: string;
+  description: string;
+  routes: WorkspaceSnapshotRoute[];
+}
+
+export function getWorkspaceSnapshots() {
+  return request<WorkspaceSnapshot[]>("/api/get-workspace-snapshots");
+}
+
+export function saveWorkspaceSnapshot(payload: {
+  name?: string;
+  displayName: string;
+  projectDir?: string;
+  description?: string;
+}) {
+  return request<WorkspaceSnapshot[]>("/api/save-workspace-snapshot", "POST", payload);
+}
+
+export function applyWorkspaceSnapshot(name: string) {
+  return request<{applied: number; errors?: string[]}>("/api/apply-workspace-snapshot", "POST", {name});
+}
+
+export function deleteWorkspaceSnapshot(name: string) {
+  return request<WorkspaceSnapshot[]>("/api/delete-workspace-snapshot", "POST", {name});
+}
+
 export function getAgentProcesses(forceRefresh = false) {
   return request<AgentRuntime[]>(`/api/get-agent-processes${forceRefresh ? "?refresh=true" : ""}`);
 }

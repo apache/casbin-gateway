@@ -23,6 +23,7 @@ import * as ProviderBackend from "@/backend/ProviderBackend";
 import * as Setting from "@/Setting";
 import {AgentCatalog} from "@/components/AgentCatalog";
 import {CcSwitchBanner} from "@/components/CcSwitchBanner";
+import {WorkspaceSnapshotsDialog} from "@/components/WorkspaceSnapshotsDialog";
 import {AgentGridCard} from "@/components/AgentGridCard";
 import {HomeSummary} from "@/components/HomeSummary";
 import {OnboardingChecklist, useOnboarding} from "@/components/OnboardingChecklist";
@@ -282,6 +283,7 @@ export default function HomePage({account}: {account: Account}) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <WorkspaceSnapshotsDialog onApplied={refresh} />
             {rescan}
           </>
         }
