@@ -138,6 +138,13 @@ func (t *txn) write(path string, data []byte) error {
 
 func (t *txn) commit() error {
 	for index, item := range t.files {
+		if item.existed {
+			if err := preserveOriginal(item.path, item.previous, item.mode); err != nil {
+				t.undo(t.files[:index])
+				t.abort()
+				return err
+			}
+		}
 		if err := os.Rename(item.temp, item.path); err != nil {
 			t.undo(t.files[:index])
 			t.abort()

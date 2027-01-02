@@ -18,6 +18,7 @@ import i18next from "i18next";
 
 import * as SettingBackend from "@/backend/SettingBackend";
 import * as Setting from "@/Setting";
+import {AgentConfigBackupsPanel} from "@/components/settings/agent-config-backups-panel";
 import {BackupPanel} from "@/components/settings/backup-panel";
 import {CloudSyncPanel} from "@/components/settings/cloud-sync-panel";
 import {ImportExportPanel} from "@/components/settings/import-export-panel";
@@ -226,8 +227,9 @@ export default function SettingPage({account}: {account: Account}) {
         {textField("allowedOrigins", i18next.t("setting:Allowed origins"), i18next.t("setting:Allowed origins hint"))}
       </Section>
 
-      <div id="backups" className="scroll-mt-20">
+      <div id="backups" className="scroll-mt-20 space-y-4">
         <BackupPanel onSettingChanged={load} reloadToken={synced} />
+        <AgentConfigBackupsPanel />
       </div>
 
       <div id="cloud-sync" className="scroll-mt-20">

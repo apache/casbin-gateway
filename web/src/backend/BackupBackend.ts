@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import {query, request} from "@/backend/request";
-import type {BackupMode, BackupState, ImportMode, ImportReport, Snapshot, SnapshotScope} from "@/types";
+import type {AgentConfigBackup, BackupMode, BackupState, ImportMode, ImportReport, Snapshot, SnapshotScope} from "@/types";
 
 /** The configuration as one document, which the page then saves as a file. */
 export function exportSnapshot(scope: SnapshotScope) {
@@ -65,4 +65,17 @@ export function updateBackupSchedule(mode: BackupMode, intervalHours: number, re
     retention: retention,
     dir: dir,
   });
+}
+
+/** Untouched original native agent config files saved before Gateway's first write. */
+export function getAgentConfigBackups() {
+  return request<AgentConfigBackup[]>("/api/get-agent-config-backups");
+}
+
+export function restoreAgentConfigBackup(id: string) {
+  return request<AgentConfigBackup[]>("/api/restore-agent-config-backup", "POST", {id: id});
+}
+
+export function deleteAgentConfigBackup(id: string) {
+  return request<AgentConfigBackup[]>("/api/delete-agent-config-backup", "POST", {id: id});
 }

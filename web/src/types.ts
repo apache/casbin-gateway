@@ -1376,6 +1376,16 @@ export interface BackupState {
   folders: SyncedFolder[];
 }
 
+export interface AgentConfigBackup {
+  id: string;
+  path: string;
+  fileName: string;
+  size: number;
+  capturedAt: string;
+  exists: boolean;
+  differs: boolean;
+}
+
 export type CloudSyncMode = "auto" | "off";
 
 export type CloudSyncDirection = "both" | "up" | "down";
