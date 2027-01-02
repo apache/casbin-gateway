@@ -83,6 +83,8 @@ func initAPI() {
 	beego.Router("/api/get-permission-packs", &controllers.ApiController{}, "GET:GetPermissionPacks")
 	beego.Router("/api/set-permission-pack", &controllers.ApiController{}, "POST:SetPermissionPack")
 	beego.Router("/api/get-agent-processes", &controllers.ApiController{}, "GET:GetAgentProcesses")
+	beego.Router("/api/get-common-configs", &controllers.ApiController{}, "GET:GetCommonConfigs")
+	beego.Router("/api/save-common-config", &controllers.ApiController{}, "POST:SaveCommonConfig")
 	beego.Router("/api/get-agent-egress", &controllers.ApiController{}, "GET:GetAgentEgress")
 	beego.Router("/api/start-agent", &controllers.ApiController{}, "POST:StartAgent")
 	beego.Router("/api/stop-agent", &controllers.ApiController{}, "POST:StopAgent")
