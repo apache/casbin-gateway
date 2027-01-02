@@ -129,6 +129,28 @@ export function unpatchAgent(target: PatchTarget) {
   return request<{followup?: string}>("/api/unpatch-agent", "POST", target);
 }
 
+export interface CommonConfig {
+  agentId: string;
+  label: string;
+  format: "json" | "toml";
+  content: string;
+  enabled: boolean;
+  updatedAt?: string;
+}
+
+export function getCommonConfigs() {
+  return request<CommonConfig[]>("/api/get-common-configs");
+}
+
+export function saveCommonConfig(agentId: string, content: string, enabled: boolean, applyNow: boolean) {
+  return request<CommonConfig, number>("/api/save-common-config", "POST", {
+    agentId,
+    content,
+    enabled,
+    applyNow,
+  });
+}
+
 export function getAgentProcesses(forceRefresh = false) {
   return request<AgentRuntime[]>(`/api/get-agent-processes${forceRefresh ? "?refresh=true" : ""}`);
 }

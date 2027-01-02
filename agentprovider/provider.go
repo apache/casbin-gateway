@@ -189,6 +189,9 @@ func Apply(target Target, endpoint Endpoint) error {
 	if err != nil {
 		return err
 	}
+	if err := applyCommonConfigLocked(target); err != nil {
+		return err
+	}
 	if saved != nil {
 		previous = saved.Previous
 	}

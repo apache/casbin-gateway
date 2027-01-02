@@ -20,6 +20,7 @@ import * as SettingBackend from "@/backend/SettingBackend";
 import * as Setting from "@/Setting";
 import {BackupPanel} from "@/components/settings/backup-panel";
 import {CloudSyncPanel} from "@/components/settings/cloud-sync-panel";
+import {CommonConfigPanel} from "@/components/settings/common-config-panel";
 import {ImportExportPanel} from "@/components/settings/import-export-panel";
 import {ProxyField} from "@/components/settings/proxy-field";
 import {StartupPanel} from "@/components/settings/startup-panel";
@@ -206,6 +207,10 @@ export default function SettingPage({account}: {account: Account}) {
         {numberField("agentRecordCapacity", i18next.t("setting:Agent record capacity"), i18next.t("setting:Agent record capacity hint"), 1)}
         {numberField("agentMonitorPollSeconds", i18next.t("setting:Agent poll seconds"), undefined, 1)}
       </Section>
+
+      <div id="common-configs" className="scroll-mt-20">
+        <CommonConfigPanel />
+      </div>
 
       <Section id="signin" columns={2} title={i18next.t("setting:Sign-in")} description={i18next.t("setting:Sign-in description")}>
         {textField("casdoorEndpoint", i18next.t("setting:Casdoor endpoint"))}
