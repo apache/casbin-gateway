@@ -19,6 +19,7 @@ import i18next from "i18next";
 
 import * as ProviderBackend from "@/backend/ProviderBackend";
 import * as Setting from "@/Setting";
+import {EndpointSpeedtestDialog} from "@/components/EndpointSpeedtestDialog";
 import {ProviderIcon, ProviderIconField} from "@/components/ProviderIcon";
 import {ProviderLoginField} from "@/components/ProviderLoginField";
 import {ProviderModelsField} from "@/components/ProviderModelsField";
@@ -218,13 +219,22 @@ export default function ProviderEditPage() {
             )
           }
         >
-          <SearchSelect
-            allowCustomValue
-            value={provider.baseUrl}
-            placeholder={baseUrlPlaceholder(provider.type)}
-            options={baseUrlOptions(provider.type)}
-            onChange={value => setField("baseUrl", value)}
-          />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchSelect
+                allowCustomValue
+                value={provider.baseUrl}
+                placeholder={baseUrlPlaceholder(provider.type)}
+                options={baseUrlOptions(provider.type)}
+                onChange={value => setField("baseUrl", value)}
+              />
+            </div>
+            <EndpointSpeedtestDialog
+              currentUrl={provider.baseUrl}
+              presetUrls={baseUrlOptions(provider.type).map(option => option.value)}
+              onSelect={url => setField("baseUrl", url)}
+            />
+          </div>
         </Field>
         <Field label={i18next.t("provider:Upstream API")} hint={i18next.t("provider:Upstream API hint")}>
           <SimpleSelect

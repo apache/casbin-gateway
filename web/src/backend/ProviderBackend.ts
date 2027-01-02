@@ -50,10 +50,22 @@ export function getProvider(owner: string, name: string) {
   return request<Provider>(`/api/get-provider${query({id: itemId(owner, name)})}`);
 }
 
+export interface EndpointSpeedResult {
+  url: string;
+  reachable: boolean;
+  statusCode?: number;
+  latencyMs: number;
+  message?: string;
+}
+
 export function checkProviderConnectivity(id: string) {
   return request<{reachable: boolean; statusCode: number; latencyMs: number; message?: string}>(
     `/api/check-provider-connectivity${query({id})}`, "POST",
   );
+}
+
+export function speedtestEndpoints(urls: string[]) {
+  return request<EndpointSpeedResult[]>("/api/speedtest-endpoints", "POST", {urls});
 }
 
 export function addProvider(provider: Provider) {

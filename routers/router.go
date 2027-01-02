@@ -184,6 +184,7 @@ func initAPI() {
 	beego.Router("/api/get-providers", &controllers.ApiController{}, "GET:GetProviders")
 	beego.Router("/api/get-provider", &controllers.ApiController{}, "GET:GetProvider")
 	beego.Router("/api/check-provider-connectivity", &controllers.ApiController{}, "POST:CheckProviderConnectivity")
+	beego.Router("/api/speedtest-endpoints", &controllers.ApiController{}, "POST:SpeedtestEndpoints")
 	beego.Router("/api/add-provider", &controllers.ApiController{}, "POST:AddProvider")
 	beego.Router("/api/parse-provider-link", &controllers.ApiController{}, "POST:ParseProviderLink")
 	beego.Router("/api/move-provider", &controllers.ApiController{}, "POST:MoveProvider")
