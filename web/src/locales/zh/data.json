@@ -1791,6 +1791,8 @@
     "Access key ID": "Access Key ID",
     "Added": "新增",
     "Agent poll seconds": "Agent轮询间隔（秒）",
+    "Visible agents": "显示的Agent",
+    "Visible agents hint": "关闭不使用的Agent后，Gateway会在界面中隐藏它们，并停止读取或修改它们的配置文件。",
     "Agent record capacity": "Agent记录条数",
     "Agent record capacity hint": "记录条数超过这个值后，最旧的记录会被清理。",
     "Agent routing": "代理路由",

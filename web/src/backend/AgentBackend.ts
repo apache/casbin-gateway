@@ -49,8 +49,8 @@ export function getAgents(forceRefresh = false) {
 }
 
 /** Every agent Gateway knows, which is more than the ones installed here. */
-export function getAgentCatalog() {
-  return request<AgentCatalogEntry[]>("/api/get-agent-catalog");
+export function getAgentCatalog(includeHidden = false) {
+  return request<AgentCatalogEntry[]>(`/api/get-agent-catalog${includeHidden ? "?all=true" : ""}`);
 }
 
 /**

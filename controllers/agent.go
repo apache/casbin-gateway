@@ -32,6 +32,7 @@ import (
 	"github.com/apache/casbin-gateway/agentmonitor"
 	"github.com/apache/casbin-gateway/agentpatch"
 	"github.com/apache/casbin-gateway/agentprovider"
+	"github.com/apache/casbin-gateway/conf"
 	"github.com/apache/casbin-gateway/object"
 	"github.com/apache/casbin-gateway/service"
 	"github.com/apache/casbin-gateway/util"
@@ -152,9 +153,13 @@ func (c *ApiController) GetAgentCatalog() {
 		return
 	}
 
+	includeHidden := c.GetString("all") == "true"
 	catalog := agent.KnownAgents()
 	result := make([]*catalogEntry, 0, len(catalog))
 	for _, known := range catalog {
+		if !includeHidden && conf.IsAgentHidden(known.AgentId) {
+			continue
+		}
 		result = append(result, &catalogEntry{Known: known, Install: agentinstall.InstallPlan(known.AgentId)})
 	}
 	c.ResponseOk(result)

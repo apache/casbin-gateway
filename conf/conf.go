@@ -336,6 +336,34 @@ func GetAgentMonitorPollSeconds() int {
 	return res
 }
 
+// GetHiddenAgents returns the lowercase agent IDs hidden by the user.
+func GetHiddenAgents() map[string]bool {
+	raw := GetConfigString("hiddenAgents")
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	hidden := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		id := strings.ToLower(strings.TrimSpace(part))
+		if id != "" {
+			hidden[id] = true
+		}
+	}
+	if len(hidden) == 0 {
+		return nil
+	}
+	return hidden
+}
+
+// IsAgentHidden reports whether the user hid this agent ID.
+func IsAgentHidden(agentId string) bool {
+	hidden := GetHiddenAgents()
+	if len(hidden) == 0 {
+		return false
+	}
+	return hidden[strings.ToLower(strings.TrimSpace(agentId))]
+}
+
 // GetModelsDevSyncIntervalHours is how often an automatic models.dev sync runs.
 // The catalogue only changes when a vendor publishes a price, so once a day is
 // already more often than it has anything new to say.
