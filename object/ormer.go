@@ -348,4 +348,10 @@ func (a *Ormer) createTable() {
 	if err != nil {
 		panic(err)
 	}
+
+	// Named multi-agent provider routing presets for switching project setups.
+	err = a.Engine.Sync2(new(WorkspaceSnapshot))
+	if err != nil {
+		panic(err)
+	}
 }
