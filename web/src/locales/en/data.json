@@ -1702,6 +1702,8 @@
     "Path-style addressing hint": "On for MinIO and most self-hosted gateways, off for AWS S3.",
     "Pricing file": "Pricing file",
     "Pricing file hint": "Optional JSON file of token prices in US dollars per million, overriding the built-in list prices.",
+    "Privacy filter rules": "Privacy filter rules",
+    "Privacy filter rules hint": "One rule per line, masked as [REDACTED] before LLM requests and responses are stored. Plain lines match case-insensitively; wrap a regular expression in /.../; lines starting with # are comments.",
     "Probe cases": "Probe cases",
     "Probe interval hours": "Re-probe after",
     "Probe interval hours hint": "How long an authenticity report stays current. A provider whose report is older than this is probed again, which is what notices a backend that was swapped since.",

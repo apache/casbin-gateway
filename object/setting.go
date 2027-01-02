@@ -17,6 +17,7 @@ package object
 import (
 	"strconv"
 
+	"github.com/apache/casbin-gateway/auditutil"
 	"github.com/apache/casbin-gateway/conf"
 	"github.com/apache/casbin-gateway/util"
 	"github.com/xorm-io/core"
@@ -38,6 +39,7 @@ type Setting struct {
 	LlmRecordRetentionDays   int    `xorm:"int" json:"llmRecordRetentionDays"`
 	LlmRecordMaxRecords      int    `xorm:"int" json:"llmRecordMaxRecords"`
 	LlmRecordMaxPayloadBytes int    `xorm:"int" json:"llmRecordMaxPayloadBytes"`
+	LlmRecordPrivacyRules    string `xorm:"mediumtext" json:"llmRecordPrivacyRules"`
 	LlmPricingFile           string `xorm:"varchar(500)" json:"llmPricingFile"`
 
 	// ProviderProbeMode is "auto", "manual" or "off". An automatic probe spends
@@ -106,6 +108,7 @@ func SyncSettingToConf(setting *Setting) {
 		"llmRecordRetentionDays":   strconv.Itoa(setting.LlmRecordRetentionDays),
 		"llmRecordMaxRecords":      strconv.Itoa(setting.LlmRecordMaxRecords),
 		"llmRecordMaxPayloadBytes": strconv.Itoa(setting.LlmRecordMaxPayloadBytes),
+		"llmRecordPrivacyRules":    setting.LlmRecordPrivacyRules,
 		"llmPricingFile":           setting.LlmPricingFile,
 
 		"providerProbeMode":          setting.ProviderProbeMode,
@@ -141,6 +144,7 @@ func SyncSettingToConf(setting *Setting) {
 
 		"httpProxy": setting.HttpProxy,
 	})
+	_ = auditutil.SetCustomPrivacyRules(setting.LlmRecordPrivacyRules)
 }
 
 // relayTokenLength is long enough that the token cannot be guessed and short
@@ -291,6 +295,7 @@ func newSettingFromConf() *Setting {
 		LlmRecordRetentionDays:   conf.GetLlmRecordRetentionDays(),
 		LlmRecordMaxRecords:      conf.GetLlmRecordMaxRecords(),
 		LlmRecordMaxPayloadBytes: conf.GetLlmRecordMaxPayloadBytes(),
+		LlmRecordPrivacyRules:    conf.GetConfigString("llmRecordPrivacyRules"),
 		LlmPricingFile:           conf.GetLlmPricingFile(),
 
 		ProviderProbeMode:          GetProviderProbeMode(),

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/apache/casbin-gateway/agentmonitor"
+	"github.com/apache/casbin-gateway/auditutil"
 	"github.com/apache/casbin-gateway/casdoor"
 	"github.com/apache/casbin-gateway/conf"
 	"github.com/apache/casbin-gateway/object"
@@ -123,6 +124,9 @@ func validateSetting(setting *object.Setting) error {
 	case conf.LlmRecordOff, conf.LlmRecordMetadata, conf.LlmRecordFull:
 	default:
 		return fmt.Errorf("llmRecordMode must be one of \"off\", \"metadata\" or \"full\"")
+	}
+	if _, err := auditutil.ParsePrivacyRules(setting.LlmRecordPrivacyRules); err != nil {
+		return err
 	}
 
 	return nil

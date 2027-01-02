@@ -1888,6 +1888,8 @@
     "Path-style addressing hint": "MinIO和大多数自建网关需要开启，AWS S3保持关闭。",
     "Pricing file": "价格文件",
     "Pricing file hint": "可选的JSON文件，按每百万Token的美元价格覆盖内置价目表。",
+    "Privacy filter rules": "隐私脱敏规则",
+    "Privacy filter rules hint": "每行一条规则，在保存LLM请求与响应前替换为[REDACTED]。普通文本按不区分大小写匹配，正则请用/.../包裹，#开头的行为注释。",
     "Probe cases": "探测用例",
     "Probe interval hours": "多久重测一次",
     "Probe interval hours hint": "一份真伪报告多久算过期。超过这个时间的供应商会被再探测一次——后台悄悄换了供应商，只有这样才发现得了。",
