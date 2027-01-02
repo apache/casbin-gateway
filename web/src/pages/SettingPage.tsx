@@ -23,6 +23,7 @@ import {CloudSyncPanel} from "@/components/settings/cloud-sync-panel";
 import {ImportExportPanel} from "@/components/settings/import-export-panel";
 import {ProxyField} from "@/components/settings/proxy-field";
 import {StartupPanel} from "@/components/settings/startup-panel";
+import {VisibleAgentsField} from "@/components/settings/visible-agents-field";
 import {Field} from "@/components/shared/form-dialog";
 import {Loading} from "@/components/shared/loading";
 import {UnauthorizedResult} from "@/components/shared/misc";
@@ -205,6 +206,7 @@ export default function SettingPage({account}: {account: Account}) {
         {textField("agentPatchStateDir", i18next.t("setting:Agent state dir"), i18next.t("setting:Agent state dir hint"))}
         {numberField("agentRecordCapacity", i18next.t("setting:Agent record capacity"), i18next.t("setting:Agent record capacity hint"), 1)}
         {numberField("agentMonitorPollSeconds", i18next.t("setting:Agent poll seconds"), undefined, 1)}
+        <VisibleAgentsField value={setting.hiddenAgents ?? ""} onChange={value => updateField("hiddenAgents", value)} />
       </Section>
 
       <Section id="signin" columns={2} title={i18next.t("setting:Sign-in")} description={i18next.t("setting:Sign-in description")}>

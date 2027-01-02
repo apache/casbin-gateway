@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/apache/casbin-gateway/conf"
 )
 
 const (
@@ -44,14 +46,14 @@ var installationCache = struct {
 func Cached() []Installation {
 	installationCache.Lock()
 	defer installationCache.Unlock()
-	return cloneInstallations(installationCache.result)
+	return visibleInstallations(installationCache.result)
 }
 
 // Scan returns installations visible to Gateway and caches successful results.
 func Scan(forceRefresh bool) ([]Installation, error) {
 	installationCache.Lock()
 	if !forceRefresh && time.Since(installationCache.updatedAt) < scanCacheTTL {
-		result := cloneInstallations(installationCache.result)
+		result := visibleInstallations(installationCache.result)
 		installationCache.Unlock()
 		return result, nil
 	}
@@ -59,7 +61,7 @@ func Scan(forceRefresh bool) ([]Installation, error) {
 		current := installationCache.current
 		installationCache.Unlock()
 		<-current.done
-		return cloneInstallations(current.result), current.err
+		return visibleInstallations(current.result), current.err
 	}
 
 	current := &scanCall{done: make(chan struct{})}
@@ -77,7 +79,22 @@ func Scan(forceRefresh bool) ([]Installation, error) {
 	close(current.done)
 	installationCache.Unlock()
 
-	return cloneInstallations(current.result), current.err
+	return visibleInstallations(current.result), current.err
+}
+
+func visibleInstallations(installations []Installation) []Installation {
+	cloned := cloneInstallations(installations)
+	hidden := conf.GetHiddenAgents()
+	if len(hidden) == 0 {
+		return cloned
+	}
+	visible := make([]Installation, 0, len(cloned))
+	for _, installation := range cloned {
+		if !conf.IsAgentHidden(installation.AgentId) {
+			visible = append(visible, installation)
+		}
+	}
+	return visible
 }
 
 // invalidateScanCache drops the cached result so a change Gateway made itself
